@@ -11,9 +11,19 @@
 
 **[按角色和用途挑选](生成提示词/README.md)** · [按标签查找](生成提示词/标签索引.md) · [下载用的 prompts.json](生成提示词/prompts.json) · [自己组合模板](模板/README.md)
 
+## 离线手册
+
+已有《镜头笔记》HTML 文件，直接用浏览器打开即可。试搜 `流萤 海鸥`，切换三种长度，再复制正文或请求 JSON。可以按角色、用途和画幅筛选，也能收藏或临时改词。收藏保存在当前浏览器允许的本地存储中，临时改词刷新后清除。手册不上传图片，也不发起生图请求。
+
+从源码生成手册：在仓库根目录运行以下命令，再打开 `本地输出/提示词手册.html`。修改配置后重新生成即可。手册只内嵌仓库原有的四张历史样张。
+
+```powershell
+python 工具/build_prompt_book.py
+```
+
 ## 先试这六个镜头
 
-打开任意一条，复制「提示词」下的 `text` 代码块，或展开「单段简版」先试构图。上面的参数填在工具的设置里，不要粘进提示词。每个场景均有四个角色版本。
+打开任意一条，展开「极简版」先试机位，再按需要复制「单段简版」或「提示词」下的完整版。上面的参数填在工具的设置里，不要粘进提示词。每个场景均有四个角色版本。
 
 | 想拍的画面 | 画幅 | 可以直接复制的版本 | 先看哪里 |
 | --- | --- | --- | --- |
@@ -67,26 +77,28 @@
 
 ```powershell
 python 工具/build_prompt_pack.py --search "流萤 海鸥"
-python 工具/build_prompt_pack.py --tag 4:3 --search "芙宁娜"
+python 工具/build_prompt_pack.py --list --tag 横屏 --search "芙宁娜 夜景" --format json
+python 工具/build_prompt_pack.py firefly_sea_gulls --format lite
 python 工具/build_prompt_pack.py firefly_sea_gulls --format compact
 python 工具/build_prompt_pack.py furina_night_walk --format api-json
 ```
 
-不写 `--format` 会得到分段完整版。`compact` 是单段简版，适合先看构图；推荐再用完整版核对衣料、饰件与角色细节。**先验镜头，再看角色**：画幅或机位错就重构，单处手指、反光或偏色问题可用 [局部编辑示例](示例/04-通用gpt-image-2编辑修正.md)。
+单条默认给分段完整版，`lite` 适合快速试拍，`compact` 是单段简版。可以按 `蓝黑小礼帽` 这样的角色特征搜索，也可用 `镜面自拍`、`角色卡`、`横屏` 等别名。`竖图` 匹配 28 条，其中 8 条严格 9:16、20 条近似 9:16。**先验镜头，再看角色**：画幅或机位错就重构，单处手指、反光或偏色问题可用 [局部编辑示例](示例/04-通用gpt-image-2编辑修正.md)。
 
 ## 按用途取文件
 
 | 我要做什么 | 文件 |
 | --- | --- |
 | 查找角色或改造型 | [角色索引](角色/README.md) · [可复制示例](示例/README.md) |
-| 导入自己的提示词工具 | [prompts.json](生成提示词/prompts.json) 是平铺数组，`prompt` 为正文，`preview` 留空；不是直接请求体。[字段说明](配置/README.md) |
+| 导入自己的提示词工具 | [prompts.json](生成提示词/prompts.json) 是平铺数组，三档正文分别在 `prompt_lite`、`prompt_compact`、`prompt`，`preview` 留空；不是直接请求体。[字段说明](配置/README.md) |
+| 记录试拍与复盘 | [评分日志用法](评估/README.md#结构化出图评分记录) · 日志放在 `评估/本地/`，连续录入用 `--append`。示例与草稿不计入实测。 |
 | 表格筛选、做前端或批处理 | [CSV](生成提示词/prompt_packs.index.csv) · [完整 JSON](生成提示词/prompt_packs.generated.json) · [逐行请求草稿](生成提示词/prompt_packs.api_requests.jsonl)（读取每行的 `request`） |
 | 了解覆盖和质量 | [项目仪表盘](评估/项目仪表盘.md) · [角色防串](评估/角色防串审计报告.md) · [文本预检](评估/Prompt文本质量审计报告.md) · [评分表](评估/出图评分表.md) · [失败修正词库](评估/失败修正词库.md) |
 | 了解借鉴方法 | [来源与具体取舍](参考仓库/仓库追踪清单.md) · [分类映射](参考仓库/分类映射表.md) |
 
 ## 新增或维护
 
-1. 修改 [角色和场景配置](配置/prompt_packs.json)，不要手改 `生成提示词/`。新标签先在 [标签表](配置/tag_taxonomy.json) 登记，新场景要补 [文本预检词](评估/prompt_quality_rules.json)。
+1. 修改 [角色和场景配置](配置/prompt_packs.json)，不要手改 `生成提示词/` 或其导出清单。批量刷新遇到已改写的同名文件会停止，先备份个人修改或改用空目录。新标签先在 [标签表](配置/tag_taxonomy.json) 登记，新场景要补 [文本预检词](评估/prompt_quality_rules.json)。
 2. 新增公开图片时，按 [预览图规则](预览图/README.md) 更新清单并运行 `python 工具/sync_preview_manifest.py`。不把私人参考照片、来源不明的图或未经授权的原图入库。
 3. 更新首页数量徽章，刷新后再用只读模式检查生成物、链接、审计报告和单元测试。推送和拉取请求使用同一检查入口。
 

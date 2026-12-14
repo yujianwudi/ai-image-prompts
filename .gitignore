@@ -1,3 +1,11 @@
+# 本地试拍记录与工作文件
+本地输出/
+评估/本地/
+评估/my_output_evaluations*
+*.writing
+.export-*/
+.write-*/
+
 # 临时文件
 tmp/
 temp/

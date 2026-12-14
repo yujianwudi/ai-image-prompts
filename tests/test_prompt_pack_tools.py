@@ -331,6 +331,7 @@ class PromptPackToolTests(unittest.TestCase):
                 GENERATED_API_REQUESTS_SCHEMA,
                 GENERATED_CSV_INDEX,
                 "prompts.json",
+                "exports.manifest.json",
             } | {
                 generated_filename(pack["id"]) for pack in self.data["packs"]
             }

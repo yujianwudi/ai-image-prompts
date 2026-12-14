@@ -124,7 +124,7 @@ masterpiece, best quality, 8k, beautiful cosplay, anime, cinematic, perfect face
 这不是芙宁娜。不要白蓝短发，不要蓝黑礼帽，不要枫丹蓝白歌剧服，不要水神舞台女王气质。
 ```
 
-### 多莉 / 朵莉亚 Dori
+### 多莉 Dori
 
 必须保留：
 

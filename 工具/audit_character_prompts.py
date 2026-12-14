@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from build_prompt_pack import DEFAULT_CONFIG, load_config, render_pack
+from build_prompt_pack import DEFAULT_CONFIG, load_config, render_pack, render_lite, render_compact
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_REPORT = ROOT / "评估" / "角色防串审计报告.md"
@@ -116,13 +116,14 @@ def audit(data: dict[str, Any]) -> AuditResult:
         positive, _, exclusions = rendered.partition("防串约束：")
         keep = characters[char_id].get("must_keep", [])
         missing_keep = [item for item in keep if str(item) not in positive]
+        # A short variant must not hide missing anchors in the full prompt.
+        positive = "\n".join((positive, render_compact(data, pack_id), render_lite(data, pack_id)))
         mixed = []
         for other_id, other in characters.items():
             if other_id == char_id:
                 continue
-            name = other["display_name"].split(" ")[0]
-            markers = [name, *(term for term in other["must_keep"] if term not in keep)]
-            mixed.extend(term for term in markers if term and term in positive)
+            markers = [*other["display_name"].split(), *(term for term in other["must_keep"] if term not in keep)]
+            mixed.extend(term for term in markers if term and term.casefold() in positive.casefold())
         if mixed:
             errors.append(f"{pack_id} 正向段混入其他角色识别点：{'、'.join(sorted(set(mixed)))}")
         has_furina_guard = char_id == "furina" or contains_any(exclusions, FURINA_CONTAMINATION_TERMS)

@@ -63,13 +63,13 @@ python 工具/build_prompt_pack.py dori_commercial_poster --out 示例/自动生
 
 ## 维护规则
 
-- `characters` 放角色锚点、必须保留元素和禁止混入元素。
-- `templates` 放输出类型、tags、gpt-image-2 `api_profile`、构图、光线、材质、文字策略和安全约束。
-- `packs` 放具体组合案例，只引用已有角色和模板。
+- `characters` 放角色锚点、必须保留元素和禁止混入元素。`hair` 用于发型修正，`lite_anchor` 用一两句保留最重要的识别点；`avoid` 只作排除，不参与检索。
+- `templates` 放输出类型、tags、`api_profile`、构图、光线、材质、文字策略和安全约束。`lite_scene` 写短场景与机位，`aspect_policy` 声明画幅规则。
+- `packs` 放具体组合案例，只引用已有角色和模板。`lite_action` 写这个角色的关键动作。`extra_constraints` 会进入正向段和单段版，不要在这里混入其他角色的识别点。
 - 所有列表项都应是非空白文本，并避免重复；临时备注不要直接写进 JSON，可放到文档或 PR 描述里。
 - `tags` 用于 JSON bundle、CSV 索引和前端筛选；每个模板必须包含 `公开安全`，并且必须来自 `tag_taxonomy.json` 的正式标签。
 - `api_profile` 用于记录推荐 `model`、`size`、`quality`、`output_format`、`output_compression` 和 `background`；jpeg/webp 必须写 0-100 压缩率，png 不写压缩率，并会进入 JSON bundle、CSV 索引、API 请求 JSONL 和 JSONL schema 校验流程。
-- 同义词不要直接写进模板 tags，例如 `商业海报图` 应登记为 `商业海报` 的 alias，模板里仍使用正式标签 `商业海报`。
+- 同义词不要直接写进模板 tags，例如 `商业海报图` 应登记为 `商业海报` 的 alias，模板里仍使用正式标签 `商业海报`。`--tag` 与 `--search` 支持这些别名和全半角归一；不同角色不能当作同义词。
 - 不要把外部仓库的长提示词直接复制进配置，只保留结构化字段。
 
 ## 当前覆盖
@@ -93,9 +93,11 @@ python 工具/build_prompt_pack.py dori_commercial_poster --out 示例/自动生
 
 ## 画幅与导出
 
-每个模板必须恰有一个画幅标签（`9:16` 或 `4:3`），`composition` 也写同一比例。横图使用精确 4:3；旧竖屏档允许相对误差不超过 1%。新增严格竖图建议 `1008x1792`。
+每个模板必须恰有一个画幅标签（`9:16` 或 `4:3`），`composition` 也写同一比例。`aspect_policy=exact` 要求宽高严格等比，用于全部横图及雪夜、对镜竖图；`near` 只允许在竖图中使用，相对误差不超过 1%。新增严格竖图建议 `1008x1792`。
 
 [生成提示词/prompts.json](../生成提示词/prompts.json) 是 UTF-8 JSON 数组，每个对象含 `id`、`title`、`category`（角色）、`sub_category`（用途）、`mode`、`needs_ref`、`preview`、`author`、`tags`、`size` 和 `prompt`。`mode=generate`，`needs_ref=false`；当前全为独立文生图文本，`preview` 留空，不把旧样张冒充新结果。若客户端强制要求图片 URL，需先按其规范适配。本文件不是请求体，API 请求草稿见 [JSONL](../生成提示词/prompt_packs.api_requests.jsonl) 的 `request` 字段。
+
+平铺数组与完整 JSON 还包含 `aspect_policy`、`prompt_lite`（极简）、`prompt_compact`（单段）；`prompt` 仍为完整版。极简版由短角色锚点、场景和动作拼成，不截断长文。同步提交导出清单 `exports.manifest.json`，不要手改其中的摘要。
 
 具体覆盖情况看：
 

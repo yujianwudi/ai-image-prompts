@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>镜头笔记 · 写实人像提示词</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--ink:#202c33;--soft:#65737a;--edge:#dde2e1;--green:#096454;--tint:#e2f2eb;--paper:#fff;--page:#f5f6f3}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.65 'Microsoft YaHei UI','PingFang SC',system-ui,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;background:none;border:0;padding:0;white-space:nowrap}
+button:hover{color:var(--green)}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #64ac9e;outline-offset:2px}
+svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+h1,h2,h3,p{margin:0}
+a{color:var(--green)}
+[hidden]{display:none!important}
+.wrap{max-width:1390px;margin:auto;padding:0 4%}
+header{background:#fff;border-bottom:1px solid var(--edge)}
+.bar,.line,.tabs,.meta,.filters,.tools,.strap,.switches{display:flex;align-items:center}
+.bar,.line,.tabs,.strap{justify-content:space-between}
+.bar{height:76px}
+.mast{display:flex;align-items:center;gap:12px}
+.mast svg{width:33px;height:33px;stroke-width:1.65;color:var(--green)}
+h1{font-size:21px}
+.en{font:600 10px/1.3 Arial,sans-serif;color:var(--soft)}
+.mast .en{margin-left:7px;padding-left:17px;border-left:1px solid var(--edge)}
+.tools{gap:24px;font-size:14px}
+.tools button{height:38px}
+.tools button[aria-pressed=true]{color:var(--green);font-weight:700}
+.tools button[aria-pressed=true] svg,.star[aria-pressed=true] svg,#favorite[aria-pressed=true] svg{fill:#dd9a32;stroke:#b8791a}
+.count{font:600 12px Arial;color:var(--green);background:#ecf4ef;padding:4px 7px;border-radius:6px}
+main{padding-top:26px!important;padding-bottom:26px!important;display:grid;grid-template-columns:minmax(335px,34%) minmax(0,1fr);gap:22px;align-items:start}
+.side,.sheet{border:1px solid var(--edge);border-radius:8px;background:var(--paper);min-width:0;overflow:hidden}
+.side{position:sticky;top:16px;display:flex;flex-direction:column;height:calc(100vh - 132px);min-height:510px}
+.controls{padding:19px 18px 13px}
+.search{display:flex;align-items:center;gap:10px;padding:0 13px;border:1px solid #cfd9d6;border-radius:8px;background:#fafbf9}
+.search svg{color:var(--soft)}
+input{width:100%;min-width:0;border:none;background:transparent;padding:11px 0;font-size:14px}
+.search:focus-within{border-color:var(--green);box-shadow:0 0 0 2px var(--tint)}
+input:focus-visible{outline:0}
+.filters{gap:8px;margin-top:12px}
+.filters select{appearance:none;padding:7px 25px 7px 9px;min-width:0;width:100%;border:1px solid var(--edge);border-radius:7px;font-size:13px;background:#fff url("data:image/svg+xml,%3Csvg viewBox='0 0 12 10' width='12' height='10' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='m2 3 4 4 4-4' stroke='%23536763' stroke-width='1.5' fill='none'/%3E%3C/svg%3E") no-repeat right 9px center;cursor:pointer}
+.filters select:nth-child(2){flex:1.2}
+.filters select:not(:nth-child(2)){flex:1}
+.strap{font-size:12px;color:var(--soft);margin-top:18px;padding:0 1px}
+.strap button{color:var(--green)}
+#list{overflow:auto;scrollbar-width:thin;scrollbar-color:#d2dcd8 transparent;flex:1;padding:0 9px 9px}
+.row{display:flex;align-items:center;border-radius:8px;padding:0 5px 0 11px;gap:4px;margin-bottom:3px}
+.row.selected{background:var(--tint)}
+.row:hover:not(.selected){background:#f6f8f7}
+.pick{flex:1;min-width:0;justify-content:flex-start;gap:13px;text-align:left;padding:13px 0}
+.no{font:italic 18px Georgia,serif;color:#758783;min-width:24px}
+.words{display:grid;gap:2px;min-width:0}
+.words b{min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:14px;font-weight:600}
+.words small{font-size:12px;color:var(--soft)}
+.selected b,.selected .no{color:var(--green)}
+.star{color:#8d999a;padding:10px}
+.star svg{width:17px}
+.sheet{min-height:660px}
+.detail{padding:32px 34px 26px}
+.hero{display:flex;align-items:center;justify-content:space-between;gap:24px;padding-bottom:24px;border-bottom:1px solid var(--edge)}
+.hero h2{font-size:30px;line-height:1.35;margin:10px 0 14px}
+.meta{gap:7px;flex-wrap:wrap;font-size:12px}
+.meta span{padding:3px 8px;background:#f0f3f2;color:#50635f;border-radius:5px}
+.meta span:first-child{background:var(--tint);color:var(--green)}
+#sample{width:clamp(188px,19vw,265px);flex:none;position:relative;overflow:hidden;border-radius:8px}
+#sample img{width:100%;aspect-ratio:4/3;object-fit:cover}
+#sample span{position:absolute;bottom:8px;left:8px;display:flex;align-items:center;gap:4px;color:white;font-size:11px;background:#142327c9;padding:4px 8px;border-radius:6px}
+#sample svg{width:14px;height:14px}
+.hero .en{color:var(--green)}
+.tabs{margin:24px 0 17px;gap:12px;flex-wrap:wrap}
+.switches{padding:4px;background:#f0f3f1;border-radius:8px;gap:2px}
+.switches button{padding:7px 17px;border-radius:7px;font-size:14px}
+.switches button[aria-pressed=true]{box-shadow:0 1px 4px #122b2120;background:white;color:var(--green);font-weight:700}
+.primary{padding:11px 18px;color:white;background:var(--green);font-size:14px;font-weight:600;border-radius:8px}
+.primary:hover{background:#054c40;color:white}
+.paper{font-size:16px;line-height:1.96;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
+.paper b{color:#125d50;font-size:15px}
+.minor{font-size:12px;color:var(--soft)}
+.info{margin-top:18px;gap:14px;flex-wrap:wrap}
+.secondary{color:var(--green);font-size:13px;gap:5px}
+.secondary svg{width:15px}
+.code{background:#f5f7f5;border-radius:8px;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:22px;font-size:13px;flex-wrap:wrap}
+.code code{color:#4a5b57;overflow-wrap:anywhere}
+.subtle{margin-top:20px;font-size:12px;color:var(--soft)}
+.noresult{text-align:center;color:var(--soft);padding:55px 22px;line-height:2}
+.noresult b{display:block;color:var(--ink);font-size:18px;margin-bottom:6px}
+.noresult button{color:var(--green);margin-top:15px}
+#notice{position:fixed;z-index:5;bottom:24px;left:50%;transform:translateX(-50%);border-radius:8px;background:#153e37;color:white;padding:11px 18px;box-shadow:0 4px 18px #0002;max-width:94vw}
+dialog{border:none;border-radius:8px;color:var(--ink);width:min(860px,95vw);padding:24px}
+dialog::backdrop{background:#15231fc7}
+.gallery{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin-top:14px}
+.gallery img{width:100%;display:block;border-radius:8px}
+.gallery figure{margin:0}
+.gallery figcaption{font-size:13px;color:var(--soft);margin-top:5px}
+.close{font-size:26px;min-width:36px}
+.mtitle{display:none}
+#editText{width:100%;min-height:340px;line-height:1.8;resize:vertical;padding:14px;border:1px solid var(--edge);border-radius:8px;background:#fffef9}
+.actions{display:flex;align-items:center;gap:16px}
+.line .actions button[disabled]{opacity:.4;cursor:default}
+@media(max-width:1080px){
+.hero h2{font-size:24px}
+.wrap{padding-inline:2.6%}
+main{gap:14px}
+.detail{padding:24px}
+.hero{gap:15px}
+#sample{width:176px}
+.controls{padding-inline:13px}
+.switches button{padding-inline:12px}
+.paper{font-size:15px}
+.filters select{font-size:12px;padding-left:7px}
+}
+@media(max-width:820px){
+.bar{height:61px}
+.mast .en{display:none}
+.mast svg{width:27px;height:27px}
+h1{font-size:18px}
+.mast{gap:7px}
+.tools{gap:14px;font-size:13px}
+.tools svg{width:16px}
+.wrap{padding-inline:14px}
+main{display:block;padding-top:14px!important}
+.side{height:auto;min-height:0;position:static;border-radius:8px}
+.controls{padding:13px}
+.filters select{font-size:13px}
+.strap{margin-top:11px}
+.mtitle{display:flex;gap:6px;font-weight:600}
+#list{max-height:245px;flex:none}
+.sheet{margin-top:12px;min-height:0;border-radius:8px}
+.hero{gap:10px;padding-bottom:18px}
+.hero h2{font-size:22px}
+.hero .en{font-size:9px}
+.detail{padding:20px 16px}
+.tabs{margin:18px 0 14px}
+.switches button{font-size:13px;padding:6px 10px}
+.primary{font-size:13px;padding:9px 12px}
+.meta span{font-size:11px}
+.paper{font-size:15px;line-height:1.86}
+#sample{width:106px}
+#sample span{font-size:10px;bottom:3px;left:3px}
+.gallery{grid-template-columns:1fr}
+.info{align-items:flex-start}
+.secondary{font-size:12px}
+.tools button{gap:4px}
+.count{padding:3px 5px}
+}
+@media(max-width:430px){
+.tools button{font-size:12px}
+.tools{gap:10px}
+.bar .mast{gap:5px}
+.detail{padding:16px 13px}
+.primary{padding:9px 10px}
+.switches button{padding:6px 8px}
+.tabs{gap:7px}
+.hero h2{font-size:20px}
+.hero{align-items:flex-start}
+.mast svg{width:23px}
+.primary svg{width:16px}
+.tools svg{display:none}
+.filters{gap:5px}
+.filters select{padding-right:17px;background-position:right 5px center}
+.filters select:nth-child(2){flex:1.35}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute;width:0;height:0"><defs>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2 3.1 6.4 7.1 1-5.1 5 1.2 7.1-6.3-3.3-6.3 3.3 1.2-7.1-5.1-5 7.1-1Z"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 5V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v11c0 .6.4 1 1 1h1"/></symbol>
+<symbol id="i-photo" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9" r="1.5"/><path d="m4 18 5-5 3 3 4-5 5 6"/></symbol>
+</defs></svg>
+<header><div class="wrap bar"><div class="mast"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="14"/><path d="m11 3 8 14m6-11-8 14m13-4H14m7 13L13 15M7 26l8-14M2 16h16"/></svg><h1>镜头笔记</h1><span class="en">PROMPT BOOK</span></div>
+<div class="tools"><button id="openGallery"><svg><use href="#i-photo"/></svg>参考样张</button><button id="favorites" aria-pressed="false"><svg><use href="#i-star"/></svg>我的收藏 <span id="count" class="count">0</span></button></div></div></header>
+<main class="wrap"><aside class="side"><div class="controls">
+<label class="search"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" placeholder="搜索角色、场景、发型或动作" id="q" aria-label="搜索提示词" autocomplete="off"></label>
+<div class="filters">
+  <select id="role" aria-label="角色"><option value="">全部角色</option></select>
+  <select id="type" aria-label="场景"><option value="">全部场景</option></select>
+  <select id="ratio" aria-label="画幅">
+    <option value="">画幅</option><option value="4:3">横图 4:3</option>
+    <option value="9:16">所有竖图</option><option value="strict">严格 9:16</option>
+    <option value="near">近似 9:16</option>
+  </select>
+</div>
+<div class="strap"><span id="matches" aria-live="polite"></span><button id="mobileList" class="mtitle">展开列表</button><button id="reset">重置筛选</button></div></div><div id="list" aria-label="检索结果"></div></aside>
+<section class="sheet"><div id="empty" class="noresult" hidden><b>没有匹配的提示词</b><p id="emptyHint"></p><button id="showAll">查看全部提示词</button></div>
+<article id="detail" class="detail"><div class="hero"><div><div id="indexLabel" class="en"></div><h2 id="name"></h2><div class="meta" id="meta"></div></div><button id="sample" aria-label="查看历史参考图"><img alt=""><span><svg><use href="#i-photo"/></svg>旧图参考</span></button></div>
+<div class="tabs"><div class="switches" role="group" aria-label="提示词长度"><button data-mode="prompt_lite">极简</button><button data-mode="prompt_compact">单段</button><button data-mode="prompt">完整</button></div><button class="primary" id="copy"><svg><use href="#i-copy"/></svg>复制提示词</button></div>
+<div class="paper" id="text"></div><textarea id="editText" aria-label="编辑当前提示词" hidden></textarea>
+<div class="line info"><span class="minor" id="length"></span><div class="actions"><button id="edit" class="secondary">临时编辑</button><button id="restore" class="secondary" hidden>还原原文</button><button class="secondary" id="favorite"><svg><use href="#i-star"/></svg><span>收藏</span></button></div></div>
+<div class="code"><code id="settings"></code><button class="secondary" id="copyJSON"><svg><use href="#i-copy"/></svg>复制请求 JSON</button></div>
+<div class="line subtle"><span id="position"></span><div class="actions"><button id="prev">← 上一条</button><button id="next">下一条 →</button></div></div></article>
+</section></main>
+<dialog id="album"><div class="line"><h2>历史参考样张</h2><button id="close" class="close" aria-label="关闭样张">×</button></div><p class="minor">仅用于比较构图与光线，不是新版提示词的实测结果。</p><div class="gallery" id="gallery"></div></dialog>
+<div id="notice" hidden role="status"></div>
+<script type="application/json" id="catalog">__PROMPT_DATA__</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), db=JSON.parse($('catalog').textContent);
+const node=(tag,text='',cls='')=>{const e=document.createElement(tag);e.textContent=text;e.className=cls;return e};
+const order=['furina_night_walk','furina_dessert_counter','firefly_sea_gulls','citlali_mirror_hall','dori_ferris_cabin','citlali_snow_lamp'];
+const rank=r=>order.includes(r.id)?order.indexOf(r.id):order.length;
+const rows=db.rows.sort((a,b)=>rank(a)-rank(b));
+const mobile=matchMedia('(max-width:820px)'),key='yujianwudi-prompt-book-stars-v1',edits=new Map();
+let active=rows[0],matches=rows,mode='prompt_compact',only=false,expanded=false,timer,stars=new Set();
+try{const saved=JSON.parse(localStorage.getItem(key)||'[]');stars=new Set(rows.map(r=>r.id).filter(id=>saved.includes(id)))}catch{}
+function toast(message){clearTimeout(timer);$('notice').textContent=message;$('notice').hidden=false;timer=setTimeout(()=>$('notice').hidden=true,2300)}
+function favorite(id){
+ if(stars.has(id))stars.delete(id);else stars.add(id);
+ try{localStorage.setItem(key,JSON.stringify([...stars]))}catch{toast('收藏仅在本次打开时有效')}
+ const offset=$('list').scrollTop;refresh();$('list').scrollTop=offset;
+}
+function initSelect(id,field){for(const v of new Set(rows.map(r=>r[field])))$(id).add(new Option(field==='category'?v.split(' ')[0]:v,v))}
+initSelect('role','category');initSelect('type','sub_category');
+function syncList(){const hide=mobile.matches&&!expanded;$('list').hidden=hide;$('mobileList').textContent=hide?'展开列表 ▾':'收起列表 ▴';$('mobileList').setAttribute('aria-expanded',String(!hide))}
+function choose(r){active=r;expanded=false;renderList();renderDetail();syncList();window.scrollTo({top:0,behavior:'instant'});const item=$('list').querySelector('.selected');if(item&&!mobile.matches)item.scrollIntoView({block:'nearest'})}
+function renderList(){
+ $('list').replaceChildren();$('matches').textContent=`${only?'已收藏':'全部'} · ${matches.length} 条`;
+ $('count').textContent=stars.size;$('favorites').setAttribute('aria-pressed',String(only));
+ matches.forEach((r,i)=>{
+  const row=node('div','','row'+(r===active?' selected':'')),pick=node('button','','pick'),words=node('span','','words'),star=node('button','','star');
+  pick.setAttribute('aria-current',String(r===active));pick.onclick=()=>choose(r);
+  words.append(node('b',r.title),node('small',r.category.split(' ')[0]+'  ·  '+r.sub_category+'  ·  '+(r.tags.includes('4:3')?'4:3':'9:16')));
+  pick.append(node('span',String(i+1).padStart(2,'0'),'no'),words);
+  star.innerHTML='<svg><use href="#i-star"/></svg>';star.setAttribute('aria-pressed',String(stars.has(r.id)));star.setAttribute('aria-label','收藏 '+r.title);star.onclick=()=>favorite(r.id);
+  row.append(pick,star);$('list').append(row);
+ });
+}
+function refresh(){
+ const words=$('q').value.normalize('NFKC').trim().toLowerCase().split(/\s+/).map(v=>Object.hasOwn(db.aliases,v)?db.aliases[v]:v);
+ const role=$('role').value,type=$('type').value,ratio=$('ratio').value;
+ matches=rows.filter(r=>{
+   if(only && !stars.has(r.id)) return false;
+   if(role && r.category!==role) return false;
+   if(type && r.sub_category!==type) return false;
+   if(ratio==='strict' || ratio==='near') {
+     const policy=ratio==='strict'?'exact':'near';
+     if(!r.tags.includes('9:16') || r.aspect_policy!==policy) return false;
+   } else if(ratio && !r.tags.includes(ratio)) return false;
+   return words.every(w=>r.index.includes(w));
+ });
+ if(!matches.includes(active))active=matches[0];renderList();renderDetail();syncList();
+}
+function reset(){for(const id of ['q','role','type','ratio'])$(id).value='';only=false;expanded=false;active=rows[0];refresh();$('list').scrollTop=0}
+function editKey(){return active.id+':'+mode}
+function current(){return edits.get(editKey())??active[mode]}
+function syncText(){const changed=edits.has(editKey());$('restore').hidden=!changed;$('length').textContent=`${current().length} 字符${changed?' · 临时修改，关闭后清除':''}`;$('copy').disabled=$('copyJSON').disabled=!current().trim()}
+function renderDetail(){
+ $('detail').hidden=!active;$('empty').hidden=!!active;
+ if(!active){$('emptyHint').textContent=only?'点星号添加收藏，或重置筛选。':'试试“芙宁娜 夜景”“角色卡”或“镜面自拍”。';return}
+ const r=active,idx=matches.indexOf(r),p=r.profile;
+ $('name').textContent=r.title;$('indexLabel').textContent='NO. '+String(rows.indexOf(r)+1).padStart(2,'0')+'  /  '+r.category.split(' ').slice(1).join(' ').toUpperCase();
+ const ratio=r.tags.includes('4:3')?'4:3 横图':r.aspect_policy==='exact'?'严格 9:16':'近似 9:16';
+ $('meta').replaceChildren(...[r.sub_category,ratio,r.size.replace('x',' × ')].map(v=>node('span',v)));
+ const sample=r.id==='furina_night_walk'?db.photos.find(i=>i.title.includes('夜景')):r.id==='furina_dessert_counter'?db.photos.find(i=>i.title.includes('甜品')):null;
+ $('sample').hidden=!sample;if(sample){const image=$('sample').querySelector('img');image.src=sample.src;image.alt=sample.title}
+ for(const btn of document.querySelectorAll('[data-mode]'))btn.setAttribute('aria-pressed',String(btn.dataset.mode===mode));
+ $('text').replaceChildren();const body=current().split('\n');body.forEach((ln,i)=>{if(i)$('text').append('\n');$('text').append(ln.endsWith('：')?node('b',ln):document.createTextNode(ln))});
+ $('text').hidden=false;$('editText').hidden=true;$('edit').textContent='临时编辑';syncText();
+ $('favorite').setAttribute('aria-pressed',String(stars.has(r.id)));$('favorite').querySelector('span').textContent=stars.has(r.id)?'已收藏':'收藏';
+ $('settings').textContent=[p.model,p.quality,p.output_format.toUpperCase()].join('  /  ');
+ $('position').textContent=`第 ${idx+1} 条，共 ${matches.length} 条`;$('prev').disabled=idx===0;$('next').disabled=idx===matches.length-1;
+}
+async function copy(text,what){
+ try{await navigator.clipboard.writeText(text);toast('已复制'+what);return}catch{}
+ const helper=node('textarea');helper.value=text;helper.style.cssText='position:fixed;left:0;top:0;opacity:0';document.body.append(helper);helper.select();let done=false;
+ try{done=document.execCommand('copy')}catch{}helper.remove();
+ if(done)toast('已复制'+what);else{const dlg=node('dialog'),area=node('textarea'),close=node('button','关闭');area.value=text;area.style.cssText='width:100%;height:45vh';dlg.append(node('p','请手动复制选中内容'),area,close);close.onclick=()=>dlg.close();dlg.onclose=()=>dlg.remove();document.body.append(dlg);dlg.showModal();area.select()}
+}
+$('edit').onclick=()=>{if(!$('editText').hidden){renderDetail();return}$('editText').value=current();$('text').hidden=true;$('editText').hidden=false;$('edit').textContent='完成编辑';$('editText').focus()};
+$('editText').oninput=()=>{const value=$('editText').value;if(value===active[mode])edits.delete(editKey());else edits.set(editKey(),value);syncText()};
+$('restore').onclick=()=>{edits.delete(editKey());renderDetail()};
+for(const btn of document.querySelectorAll('[data-mode]'))btn.onclick=()=>{mode=btn.dataset.mode;renderDetail()};
+$('copy').onclick=()=>copy(current(),'提示词');$('copyJSON').onclick=()=>copy(JSON.stringify({...active.profile,prompt:current()},null,2),'请求 JSON');
+$('prev').onclick=()=>choose(matches[matches.indexOf(active)-1]);$('next').onclick=()=>choose(matches[matches.indexOf(active)+1]);
+$('favorite').onclick=()=>favorite(active.id);$('favorites').onclick=()=>{only=!only;refresh()};
+$('q').oninput=refresh;for(const id of ['role','type','ratio'])$(id).onchange=refresh;
+$('reset').onclick=$('showAll').onclick=reset;$('mobileList').onclick=()=>{expanded=!expanded;syncList()};mobile.addEventListener('change',syncList);
+$('openGallery').hidden=!db.photos.length;$('openGallery').onclick=$('sample').onclick=()=>$('album').showModal();$('close').onclick=()=>$('album').close();
+for(const photo of db.photos){const figure=node('figure'),img=node('img');img.alt=photo.title;img.src=photo.src;figure.append(img,node('figcaption',photo.title));$('gallery').append(figure)}
+refresh();
+</script>
+</body></html>

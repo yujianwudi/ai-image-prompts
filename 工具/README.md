@@ -2,17 +2,30 @@
 
 这里放维护仓库用的小脚本。
 
-## 搜索、简版与尺寸
+## 离线手册
+
+```powershell
+python 工具/build_prompt_book.py
+python 工具/build_prompt_book.py --out 本地输出/镜头笔记.html
+```
+
+默认生成 `本地输出/提示词手册.html`。直接打开生成的文件，不要打开工具目录里的 HTML 模板。手册从配置生成，不依赖网站或生图服务；只会内嵌已登记、标为可公开的四张历史样张。切换长度时临时编辑按条目和长度分别保留；关闭或刷新前请复制需要留存的内容。收藏只在允许本地存储的当前浏览器中保存。
+
+## 搜索、三档正文与尺寸
 
 ```powershell
 python 工具/build_prompt_pack.py --search "流萤 海鸥"
 python 工具/build_prompt_pack.py --search "夜街" --tag 4:3
+python 工具/build_prompt_pack.py --list --tag 横屏 --search "芙宁娜 夜景" --format json
+python 工具/build_prompt_pack.py citlali_mirror_hall --format lite
 python 工具/build_prompt_pack.py citlali_mirror_hall --format compact
 python 工具/validate_gpt_image2_parameters.py --size 1536x1152 --require-4-3
 python 工具/validate_gpt_image2_parameters.py --size 1008x1792 --exact-9-16
 ```
 
-`--search` 忽略英文大小写，按空格对关键词取交集。检索角色名、用途、动作、机位、材质、灯光、标签和尺寸，不搜负面词。`--tag` 仍为精确匹配。`compact` 适合快速试机位，`text` 保留完整识别点、材质和防串要求。`--all` 也导出 [prompts.json](../生成提示词/prompts.json)，由统一检查入口复核内容。
+`--search` 忽略英文大小写，统一全半角，按空格对关键词取交集。检索角色名、识别点、用途、动作、机位、材质、灯光、标签和尺寸，不搜角色排除项。`--tag` 先将别名转成正式标签，再精确匹配。`--list` 可与两种筛选叠加，`--format json` 返回数组，无结果时为 `[]`。`--search "9：16 exact"` 查严格竖图，`--search "9：16 near"` 查近似竖图。
+
+指定单条 ID 时，`lite` 是极简试拍版，`compact` 是单段版，默认的 `text` 保留完整识别点、材质和防串要求。`--all` 也导出 [prompts.json](../生成提示词/prompts.json)，由统一检查入口复核内容。
 
 `--require-9-16` 延续旧预设，仅对超过 1% 相对偏差的有效尺寸给出警告；`--exact-9-16` 和 `--require-4-3` 在比例不符时返回非零退出码。`--check` 逐项检查内置档位；`--size` 可额外检查自选尺寸。以上都不发起生图请求。
 
@@ -174,7 +187,7 @@ python 工具/validate_output_evaluations.py --check
 校验自定义评分记录：
 
 ```powershell
-python 工具/validate_output_evaluations.py --file 评估/my_output_evaluations.json --check
+python 工具/validate_output_evaluations.py --file 评估/本地/试拍.json --check
 ```
 
 ## new_output_evaluation.py
@@ -193,6 +206,7 @@ python 工具/new_output_evaluation.py --list-failures
 python 工具/new_output_evaluation.py `
   --prompt-pack furina_readme_preview `
   --image-file 预览图/furina-dessert-01.jpg `
+  --source example `
   --id preview-furina-dessert-new `
   --failure-id composition_ratio_mismatch `
   --issue "README 样张为横向展示图。"
@@ -201,10 +215,12 @@ python 工具/new_output_evaluation.py `
 只输出单条 record：
 
 ```powershell
-python 工具/new_output_evaluation.py --prompt-pack dori_commercial_poster --image-file 预览图/example.jpg --record-only
+python 工具/new_output_evaluation.py --source example --prompt-pack furina_readme_preview --image-file 预览图/furina-dessert-01.jpg --record-only
 ```
 
-输出后再用 `python 工具/validate_output_evaluations.py --file <文件> --check` 校验。
+整份日志用 `--out 评估/本地/试拍.json --append`，不要搭配 `--record-only`。已有文件默认拒写；`--overwrite` 表示替换整份日志，不是更新一条。再次成功写入后，旁边的 `.bak` 保留上一个版本。自动 ID 带随机后缀；同一 ID 重复追加会被拒绝。
+
+`--source trial --status reviewed` 才计入实测，正式评审必须显式填写七个 `--score` 和 `--decision`。`--variant lite|compact|full` 对应三档正文，临时改过词用 `--prompt-file` 替代。详见[试拍记录与评分示例](../评估/README.md#结构化出图评分记录)。汇总、失败建议和仪表盘均可通过 `--file 评估/本地/试拍.json` 读个人日志，报告默认写到日志旁。
 
 ## summarize_output_evaluations.py
 
@@ -230,7 +246,7 @@ python 工具/summarize_output_evaluations.py --check
 
 ## suggest_failure_fixes.py
 
-用途：读取结构化出图评分记录里的 `failure_ids`，到 `评估/failure_fix_lexicon.json` 查找对应修正词，只为 `edit` / `regenerate` / `reject` 记录生成可复制的失败修正建议；`keep` 记录只进入汇总统计。
+用途：读取已评审记录的 `failure_ids`，按角色和模板筛选修正词。只有 `edit` / `regenerate` / `reject` 记录可以生成可复制建议。`keep` 和草稿不生成建议。
 
 生成建议：
 
@@ -377,7 +393,11 @@ python 工具/build_prompt_pack.py --all
 生成提示词/prompt_packs.api_requests.jsonl
 生成提示词/prompt_packs.api_requests.schema.json
 生成提示词/prompt_packs.index.csv
+生成提示词/prompts.json
+生成提示词/exports.manifest.json
 ```
+
+批量导出先检查配置、角色和正文，再依据 `exports.manifest.json` 中的 SHA-256 核对文件。无关笔记不会被清理；退出名单的旧提示词仅在登记过且未改动时才会移除。若同名文件不同且未登记或已人工修改，整个批次停止。不要删除清单强行覆盖；先把人工修改另存，再恢复对应的原导出文件，或使用 `--all --out-dir 本地输出/新导出` 写入空目录。写入出错时工具会尝试回滚已替换的文件。
 
 `生成提示词/README.md` 会自动生成「角色 × 用途」快速复制入口，单个 Markdown 文件顶部会显示推荐 API 参数；`生成提示词/覆盖矩阵.md` 用于查看每个角色已经覆盖/缺失的输出类型，`生成提示词/标签索引.md` 用于按 tags 查找 Prompt Pack，`生成提示词/标签覆盖矩阵.md` 用于查看每个正式 tag 覆盖了哪些模板、角色和 Prompt Pack；`生成提示词/prompt_packs.generated.json` 用于脚本、API 或前端读取全部 Prompt Pack，并包含 `source_config_sha256`、tags 和 `api_profile` 方便核对来源配置、按用途筛选和直接接 API；`生成提示词/prompt_packs.generated.schema.json` 由导出工具同步生成，用于说明 JSON bundle 结构并约束非空白文本、slug ID 和 tags 去重；`生成提示词/prompt_packs.api_requests.jsonl` 是逐行请求草稿，适合批量脚本一行一条读取；`生成提示词/prompt_packs.api_requests.schema.json` 用于说明 JSONL 每一行的结构；`生成提示词/prompt_packs.index.csv` 用于表格筛选 Prompt Pack，包含 gpt-image-2 参数列和 tags 列。
 

@@ -8,6 +8,7 @@ from math import gcd
 from pathlib import Path
 from urllib.parse import unquote
 
+from safe_publish import MANIFEST, manifest_text
 from build_prompt_pack import (
     GENERATED_API_REQUESTS_JSONL,
     GENERATED_API_REQUESTS_SCHEMA,
@@ -139,7 +140,7 @@ HTML_IMG_RE = re.compile(r"<img\b[^>]*>", re.IGNORECASE)
 HTML_ATTR_RE = re.compile(r"([A-Za-z_:][\w:.-]*)\s*=\s*([\"'])(.*?)\2")
 HTML_SRC_RE = re.compile(r"src=[\"']([^\"']+)[\"']")
 C1_CONTROL_RE = re.compile(r"[\u0080-\u009f]")
-TEXT_SCAN_SUFFIXES = {".md", ".py", ".json", ".jsonl", ".yml", ".yaml", ".txt", ".csv", ".ps1"}
+TEXT_SCAN_SUFFIXES = {".md", ".py", ".json", ".jsonl", ".yml", ".yaml", ".txt", ".csv", ".ps1", ".html"}
 TEXT_SCAN_NAMES = {".gitignore", ".gitattributes", ".editorconfig"}
 IGNORED_TEXT_DIRS = {".git", "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache", ".venv", "venv", "env", "tmp", "temp"}
 SECRET_PATTERNS = [
@@ -166,7 +167,10 @@ def rel(path: Path) -> str:
 def is_text_scan_file(path: Path) -> bool:
     if not path.is_file():
         return False
-    if any(part in IGNORED_TEXT_DIRS for part in path.relative_to(ROOT).parts):
+    parts = path.relative_to(ROOT).parts
+    if parts[:1] == ("本地输出",) or parts[:2] == ("评估", "本地"):
+        return False
+    if any(part in IGNORED_TEXT_DIRS for part in parts):
         return False
     return path.suffix.lower() in TEXT_SCAN_SUFFIXES or path.name in TEXT_SCAN_NAMES
 
@@ -392,6 +396,8 @@ def check_required_files(errors: list[str]) -> None:
 
 def check_markdown_health(errors: list[str], warnings: list[str]) -> None:
     for path in sorted(ROOT.rglob("*.md")):
+        if not is_text_scan_file(path):
+            continue
         text = path.read_text(encoding="utf-8")
         if not text.strip():
             errors.append(f"Markdown 文件为空：{rel(path)}")
@@ -407,6 +413,8 @@ def check_markdown_health(errors: list[str], warnings: list[str]) -> None:
 
 def check_local_links(errors: list[str]) -> None:
     for path in sorted(ROOT.rglob("*.md")):
+        if not is_text_scan_file(path):
+            continue
         text = path.read_text(encoding="utf-8")
         targets = [m.group(1) for m in LOCAL_LINK_RE.finditer(text)]
         targets.extend(m.group(1) for m in HTML_SRC_RE.finditer(text))
@@ -931,7 +939,16 @@ def check_generated_prompt_outputs(errors: list[str]) -> None:
     if not feed_path.exists() or feed_path.read_text(encoding="utf-8") != render_prompt_feed(data):
         errors.append(f"提示词源缺失或已过期：生成提示词/{GENERATED_FEED}")
 
-    expected_json_files = {GENERATED_FEED, GENERATED_JSON_BUNDLE, GENERATED_JSON_BUNDLE_SCHEMA, GENERATED_API_REQUESTS_SCHEMA}
+    expected_names = expected_files | {
+        GENERATED_FEED, GENERATED_JSON_BUNDLE, GENERATED_JSON_BUNDLE_SCHEMA,
+        GENERATED_API_REQUESTS_SCHEMA, GENERATED_API_REQUESTS_JSONL, GENERATED_CSV_INDEX,
+    }
+    stored = {name: (out_dir / name).read_bytes() for name in expected_names if (out_dir / name).is_file()}
+    manifest = out_dir / MANIFEST
+    if not manifest.is_file() or manifest.read_text(encoding="utf-8") != manifest_text(stored):
+        errors.append("导出清单缺失或摘要不同步，请检查人工改动后重新导出")
+
+    expected_json_files = {MANIFEST, GENERATED_FEED, GENERATED_JSON_BUNDLE, GENERATED_JSON_BUNDLE_SCHEMA, GENERATED_API_REQUESTS_SCHEMA}
     for path in out_dir.glob("*.json"):
         if path.name not in expected_json_files:
             errors.append(f"自动生成提示词目录存在多余 JSON：生成提示词/{path.name}")

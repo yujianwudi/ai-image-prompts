@@ -6,6 +6,8 @@ from pathlib import Path
 from typing import Any
 
 from build_prompt_pack import DEFAULT_CONFIG, load_config
+from safe_publish import atomic_text
+from validate_output_evaluations import report_path, rule_applies
 from validate_output_evaluations import DEFAULT_EVALUATIONS, DEFAULT_FAILURE_FIX_LEXICON, load_json, validate_document
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -45,7 +47,7 @@ def render_fix_suggestions(document: dict[str, Any], config: dict[str, Any], fai
         "# 失败修正建议",
         "",
         "这个报告由 `工具/suggest_failure_fixes.py` 根据结构化出图评分记录和失败修正词库自动生成。",
-        "它只为 `edit` / `regenerate` / `reject` 记录把 `failure_ids` 转成可复制的修正提示词；`keep` 记录里的 failure_ids 仅进入统计。",
+        "仅为已评审的 `edit` / `regenerate` / `reject` 记录把 `failure_ids` 转成可复制的修正提示词；`keep` 记录里的 failure_ids 仅进入统计。",
         "",
         "- 评分范围：仅本次输入；默认使用 `评估/output_evaluations.example.json` 演示。",
         f"- 来源词库：`评估/failure_fix_lexicon.json`",
@@ -57,7 +59,7 @@ def render_fix_suggestions(document: dict[str, Any], config: dict[str, Any], fai
 
     suggestion_count = 0
     for item in evaluations:
-        if not isinstance(item, dict):
+        if not isinstance(item, dict) or item.get("status") != "reviewed" or validation.errors:
             continue
         decision = str(item.get("decision", ""))
         if decision not in ACTIONABLE_DECISIONS:
@@ -93,13 +95,25 @@ def render_fix_suggestions(document: dict[str, Any], config: dict[str, Any], fai
         lines.extend(["", "### 建议修正", ""])
         for failure_id in failure_ids:
             rule = failure_rules.get(failure_id, {})
+            if not rule_applies(rule, pack):
+                continue
             title = str(rule.get("title", failure_id))
             action = str(rule.get("next_action", "edit"))
             template = config.get("templates", {}).get(pack.get("template"), {})
-            ratio = "4:3 横图" if "4:3" in template.get("tags", []) else "9:16 竖图构图"
+            if "4:3" in template.get("tags", []):
+                ratio = "4:3 横图"
+            elif template.get("aspect_policy") == "exact":
+                ratio = "严格 9:16 竖图"
+            else:
+                ratio = "9:16 竖图构图，尺寸为近似比例"
             size = template.get("api_profile", {}).get("size")
             target = f"{ratio}（{size}）" if size else "所选模板的画幅"
             fix = str(rule.get("fix_prompt", "")).replace("{目标画幅}", target)
+            if character.get("hair"):
+                fix = fix.replace("{正确发型描述}", character["hair"])
+            if not fix or "{" in fix or "}" in fix:
+                lines.extend([f"- `{failure_id}`：修正信息不完整，请核对角色与词库。", ""])
+                continue
             lines.extend(
                 [
                     f"#### `{failure_id}`：{title}",
@@ -115,7 +129,7 @@ def render_fix_suggestions(document: dict[str, Any], config: dict[str, Any], fai
                 ]
             )
 
-    if suggestion_count == 0:
+    if suggestion_count == 0 and not validation.errors:
         lines.extend(["## 建议", "", "当前没有需要编辑、重生成或拒绝的 failure_ids，暂无自动修正建议。", ""])
 
     lines.extend(["## 校验结果", ""])
@@ -146,32 +160,24 @@ def parse_args() -> argparse.Namespace:
 def main() -> int:
     configure_stdout()
     args = parse_args()
-    document = load_json(args.file)
-    config = load_config(args.config)
-    failure_lexicon = load_json(args.failure_lexicon)
-    validation = validate_document(document, config, failure_lexicon=failure_lexicon)
-    report = render_fix_suggestions(document, config, failure_lexicon)
-
-    if args.check:
+    try:
+        destination = report_path(args.file, args.report, DEFAULT_REPORT)
+        document = load_json(args.file)
+        config = load_config(args.config)
+        failure_lexicon = load_json(args.failure_lexicon)
+        validation = validate_document(document, config, failure_lexicon=failure_lexicon)
         if validation.errors:
-            print("失败修正建议校验失败：")
-            for item in validation.errors:
-                print(f"- {item}")
-            return 1
-        if not args.report.exists() or args.report.read_text(encoding="utf-8") != report:
-            print("失败修正建议已过期，请运行：python 工具/suggest_failure_fixes.py")
-            return 1
-        print("OK：失败修正建议已同步。")
-        return 0
-
-    args.report.parent.mkdir(parents=True, exist_ok=True)
-    args.report.write_text(report, encoding="utf-8", newline="\n")
-    if validation.errors:
-        print("失败修正建议校验失败：")
-        for item in validation.errors:
-            print(f"- {item}")
+            raise ValueError("；".join(validation.errors))
+        report = render_fix_suggestions(document, config, failure_lexicon)
+        if args.check:
+            if not destination.exists() or destination.read_text(encoding="utf-8") != report:
+                raise ValueError(f"报告缺失或已过期：{destination}")
+        else:
+            atomic_text(destination, report, backup=destination != DEFAULT_REPORT)
+            print(f"已写入失败修正建议：{destination}")
+    except (ValueError, OSError) as exc:
+        print(f"失败修正建议校验失败：{exc}", file=sys.stderr)
         return 1
-    print(f"已写入失败修正建议：{args.report}")
     print("OK：失败修正建议已同步。")
     return 0
 

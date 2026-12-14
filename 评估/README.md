@@ -122,66 +122,49 @@ python 工具/validate_failure_fix_lexicon.py --check
 
 ## 结构化出图评分记录
 
-Markdown 评分表适合人工快速判断；如果要沉淀多轮出图结果，可以复制这个 JSON 示例：
+**只有 `source=trial` 且 `status=reviewed` 的记录参与实测均分**。没有实测时显示“未测”。[示例日志](output_evaluations.example.json) 只演示[字段结构](output_evaluations.schema.json)，未分类旧记录和草稿均不参与实测。
 
-```text
-评估/output_evaluations.example.json
+### 先用公开旧图练习
+
+在仓库根目录运行。下面的命令可以重复执行，每次会追加一条不同 ID 的示例草稿，不会更改公开示例。
+
+```powershell
+python 工具/new_output_evaluation.py --source example --status draft `
+  --prompt-pack furina_readme_preview --image-file 预览图/furina-dessert-01.jpg `
+  --out 评估/本地/练习.json --append
+python 工具/validate_output_evaluations.py --file 评估/本地/练习.json --check
+python 工具/summarize_output_evaluations.py --file 评估/本地/练习.json
 ```
 
-结构规则：
+首次写入会创建日志。已有文件默认拒绝覆盖；`--append` 会先检查原日志和合并后的记录，重复 ID 或无效记录不会写入。`--overwrite` 表示替换整份日志，不是改一条。上一个版本保存在同目录的 `.bak`，不是长期备份。`--record-only` 只输出一个对象，不能配合追加使用。
 
-```text
-评估/output_evaluations.schema.json
+### 记录真实试拍
+
+把真实成图放在 `评估/本地/`，用相对于仓库根目录的图片路径。下例是填写格式，**先替换文件名、参数、七项分数和决策**，不要把演示分数当作实测。尚未评完可先省略分数与决策，用默认的 `draft`。
+
+```powershell
+python 工具/new_output_evaluation.py --source trial --status reviewed `
+  --prompt-pack firefly_sea_gulls --variant lite --image-file 评估/本地/海边甲.jpg `
+  --model gpt-image-2 --size 1536x1152 --task-id sea-a-01 `
+  --score role_consistency=22 --score composition_ratio=14 --score material_detail=12 `
+  --score scene_match=9 --score public_safety=15 --score text_ui=10 `
+  --score delivery_usefulness=8 --decision edit --failure-id wind_drift `
+  --issue "头发与裙摆的风向不一致" --out 评估/本地/试拍.json --append
 ```
 
-生成一条新的评分记录骨架：
+原词可选 `lite`、`compact` 或 `full`（默认）。若临时改过字，用 `--prompt-file 评估/本地/实际发送.txt` **代替** `--variant`。工具记录正文摘要而不是把自定义正文写进日志；保留对应文本便于日后复现。`--model`、`--size`、`--task-id` 按真实任务填，不清楚时可不填。图片摘要用于发现文件被替换，不代表已验证出图效果。
+
+### 复盘自己的日志
 
 ```powershell
 python 工具/new_output_evaluation.py --list-failures
-python 工具/new_output_evaluation.py --prompt-pack furina_readme_preview --image-file 预览图/furina-dessert-01.jpg --failure-id composition_ratio_mismatch
+python 工具/validate_output_evaluations.py --file 评估/本地/试拍.json --check
+python 工具/summarize_output_evaluations.py --file 评估/本地/试拍.json
+python 工具/suggest_failure_fixes.py --file 评估/本地/试拍.json
+python 工具/build_project_dashboard.py --file 评估/本地/试拍.json
 ```
 
-如果要保存成文件：
-
-```powershell
-python 工具/new_output_evaluation.py --prompt-pack furina_readme_preview --image-file 预览图/furina-dessert-01.jpg --out 评估/my_output_evaluations.json
-```
-
-校验记录：
-
-```powershell
-python 工具/validate_output_evaluations.py --check
-python 工具/validate_output_evaluations.py --file 评估/my_output_evaluations.json --check
-```
-
-它会检查评分总分是否等于各项分数之和、Prompt Pack/角色引用是否存在、图片路径是否存在、decision 是否合法，以及 `failure_ids` 是否引用了 `评估/failure_fix_lexicon.json` 里的真实失败类型。
-
-自动生成汇总：
-
-```powershell
-python 工具/summarize_output_evaluations.py
-python 工具/summarize_output_evaluations.py --check
-```
-
-默认输出：
-
-```text
-评估/出图评分汇总.md
-```
-
-自动生成可复制修正建议：
-
-```powershell
-python 工具/suggest_failure_fixes.py
-python 工具/suggest_failure_fixes.py --check
-```
-
-默认输出：
-
-```text
-评估/失败修正建议.md
-```
-
+上述报告默认写在个人日志旁；省略 `--file` 才使用公开示例及其默认报告。给报告命令加 `--check` 可只检查是否同步。`failure_ids` 必须符合词库的角色和模板范围；只有已评审、决策为 `edit`、`regenerate` 或 `reject` 且提供失败类型的记录会给出修正建议。请勿将试拍日志、原图或临时改词提交到公开仓库。
 
 ## 仓库质量门禁
 

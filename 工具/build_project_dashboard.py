@@ -20,7 +20,11 @@ from build_prompt_pack import (
     load_config,
     load_tag_taxonomy,
 )
-from validate_output_evaluations import DEFAULT_EVALUATIONS, DEFAULT_FAILURE_FIX_LEXICON, SCORE_LIMITS
+from safe_publish import atomic_text
+from validate_output_evaluations import (
+    DEFAULT_EVALUATIONS, DEFAULT_FAILURE_FIX_LEXICON, SCORE_LIMITS, report_path,
+    reviewed_trials, validate_document,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_PREVIEW_MANIFEST = ROOT / "预览图" / "manifest.json"
@@ -71,6 +75,8 @@ def render_dashboard(
     preview_manifest: dict[str, Any] | None = None,
     failure_lexicon: dict[str, Any] | None = None,
     evaluations: dict[str, Any] | None = None,
+    *,
+    private: bool = False,
 ) -> str:
     config = config or load_config(DEFAULT_CONFIG)
     tag_taxonomy = tag_taxonomy or load_tag_taxonomy(DEFAULT_TAG_TAXONOMY)
@@ -97,7 +103,9 @@ def render_dashboard(
     preview_images = preview_manifest.get("images", []) if isinstance(preview_manifest.get("images"), list) else []
     public_safe_previews = sum(1 for item in preview_images if isinstance(item, dict) and item.get("public_safe") is True)
     failure_rules = failure_lexicon.get("rules", []) if isinstance(failure_lexicon.get("rules"), list) else []
-    evaluation_rows = evaluations.get("evaluations", []) if isinstance(evaluations.get("evaluations"), list) else []
+    evaluation_rows = reviewed_trials(evaluations)
+    excluded_count = len(evaluations["evaluations"]) - len(evaluation_rows)
+    evaluated_packs = {e["prompt_pack"] for e in evaluation_rows}
     public_safe_evaluations = sum(1 for item in evaluation_rows if isinstance(item, dict) and item.get("public_safe") is True)
     total_scores = [int(item.get("total_score", 0)) for item in evaluation_rows if isinstance(item, dict)]
     average_score = round(sum(total_scores) / len(total_scores), 1) if total_scores else 0
@@ -114,12 +122,15 @@ def render_dashboard(
     coverage_text = f"{len(covered)} / {expected_pack_count}"
     character_names = "、".join(char["display_name"].split()[0] for char in characters.values())
     horizontal = sum("4:3" in templates[p["template"]]["tags"] for p in packs)
+    near = sum(templates[p["template"]]["aspect_policy"] == "near" for p in packs)
+    exact_vertical = len(packs) - horizontal - near
 
     lines = [
         "# 项目仪表盘",
         "",
         "这个文件由 `工具/build_project_dashboard.py` 自动生成，用来快速查看仓库当前覆盖、质量资产和评估资产。",
-        "不要手工编辑；需要刷新时运行 `python 工具/run_quality_gate.py --refresh-generated`。",
+        ("本地试拍报告。更新时请再次运行 `python 工具/build_project_dashboard.py --file <个人日志>`。" if private
+         else "不要手工编辑；需要刷新时运行 `python 工具/run_quality_gate.py --refresh-generated`。"),
         "",
         "## 总览",
         "",
@@ -132,14 +143,15 @@ def render_dashboard(
                 ["Prompt Pack 模板", str(len(templates)), "机器可组合输出类型"],
                 ["API Profiles", f"{len(api_profiles)} / {len(templates)}", "`gpt-image-2` 推荐参数绑定"],
                 ["Prompt Packs", coverage_text, "角色 × 输出类型覆盖（按组合去重）"],
-                ["画幅分布", str(len(packs)), f"4:3 横构图 {horizontal} 条，9:16 竖构图 {len(packs) - horizontal} 条"],
+                ["画幅分布", str(len(packs)), f"4:3 横构图 {horizontal} 条，严格 9:16 竖图 {exact_vertical} 条，近似 9:16 竖图 {near} 条"],
                 ["模板文档", str(count_template_docs()), "`模板/` 下可人工复制的 Markdown 文件"],
                 ["正式 tags", str(len(taxonomy_tags)), "`配置/tag_taxonomy.json` 中登记的标签"],
                 ["已使用 tags", str(len(used_tags)), "`配置/prompt_packs.json` 当前实际使用的模板标签"],
                 ["生成提示词 Markdown", str(count_generated_markdown()), "`生成提示词/` 下自动导出的 Markdown"],
                 ["预览图", f"{public_safe_previews} / {len(preview_images)}", "public_safe / total"],
                 ["失败修正规则", str(len(failure_rules)), "`评估/failure_fix_lexicon.json`"],
-                ["示例评分记录", str(len(evaluation_rows)), "`评估/output_evaluations.example.json`"],
+                ["已评实测记录", str(len(evaluation_rows)), f"未计入 {excluded_count} 条示例、草稿或未分类记录"],
+                ["有实测的提示词", f"{len(evaluated_packs)} / {len(packs)}", "按 Pack ID 去重，不代表所有版本均已测试"],
             ],
         )
     )
@@ -162,15 +174,31 @@ def render_dashboard(
     else:
         lines.append("- 预览图公开安全：存在未确认记录，请查看 `预览图/manifest.json`。")
     if evaluation_rows:
-        lines.append(f"- 示例数据均分：{average_score} / {sum(SCORE_LIMITS.values())}。仅演示评分流程，不代表各模板的实测效果。")
+        lines.append(f"- 实测均分：{average_score} / {sum(SCORE_LIMITS.values())}。标记可公开：{public_safe_evaluations} / {len(evaluation_rows)}。")
     else:
-        lines.append("- 出图评分平均分：暂无记录。")
+        lines.append("- 实测均分：未测。没有已评实测样本时不计算均分。")
 
-    lines.extend(["", "## 示例记录中的失败类型", ""])
+    lines.extend(["", "## 已评实测记录中的失败类型", ""])
     if failure_counter:
         lines.extend(table(["failure_id", "次数"], [[failure_id, str(count)] for failure_id, count in failure_counter.most_common()]))
     else:
         lines.append("暂无失败类型记录。")
+
+    if private:
+        lines.extend(["", "## 按提示词版本复盘", ""])
+        by_variant = []
+        for variant, label in (("lite", "极简"), ("compact", "单段"), ("full", "完整"), ("custom", "自定义"), (None, "未标版本")):
+            group = [row for row in evaluation_rows if row.get("variant") == variant]
+            if group:
+                kept = sum(row["decision"] == "keep" for row in group)
+                mean = sum(row["total_score"] for row in group) / len(group)
+                by_variant.append([label, str(len(group)), str(kept), f"{mean:.1f}"])
+        if by_variant:
+            lines.extend(table(["版本", "已评实测", "直接保留", "平均分"], by_variant))
+            lines.extend(["", "按试拍记录计数，未控制角色、场景或模型差异，不能据此判定版本优劣。"])
+        else:
+            lines.append("未测。请先完成至少一次真实试拍的评审。")
+        return "\n".join([*lines, ""])
 
     lines.extend(
         [
@@ -204,6 +232,7 @@ def render_dashboard(
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Build or check the generated project dashboard.")
+    parser.add_argument("--file", type=Path, default=DEFAULT_EVALUATIONS, help="Evaluation log to summarize")
     parser.add_argument("--report", type=Path, default=DEFAULT_REPORT, help="Path to generated dashboard Markdown")
     parser.add_argument("--check", action="store_true", help="Check whether the dashboard is current")
     return parser.parse_args()
@@ -212,19 +241,26 @@ def parse_args() -> argparse.Namespace:
 def main() -> int:
     configure_stdout()
     args = parse_args()
-    report = render_dashboard()
-    report_path = args.report if args.report.is_absolute() else ROOT / args.report
+    try:
+        log = load_json(args.file)
+        check = validate_document(log, load_config(DEFAULT_CONFIG))
+        if check.errors:
+            raise ValueError("；".join(check.errors))
+        report = render_dashboard(evaluations=log, private=args.file.resolve() != DEFAULT_EVALUATIONS.resolve())
+        destination = report_path(args.file, args.report, DEFAULT_REPORT)
+    except (OSError, ValueError) as exc:
+        print(f"仪表盘未更新：{exc}", file=sys.stderr)
+        return 1
 
     if args.check:
-        if not report_path.exists() or report_path.read_text(encoding="utf-8") != report:
+        if not destination.exists() or destination.read_text(encoding="utf-8") != report:
             print("项目仪表盘已过期，请运行：python 工具/build_project_dashboard.py")
             return 1
         print("OK：项目仪表盘已同步。")
         return 0
 
-    report_path.parent.mkdir(parents=True, exist_ok=True)
-    report_path.write_text(report, encoding="utf-8", newline="\n")
-    print(f"已写入项目仪表盘：{report_path}")
+    atomic_text(destination, report, backup=destination != DEFAULT_REPORT)
+    print(f"已写入项目仪表盘：{destination}")
     return 0
 
 

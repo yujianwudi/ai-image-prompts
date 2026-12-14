@@ -2,15 +2,18 @@ from __future__ import annotations
 
 import argparse
 import csv
+import difflib
 import hashlib
 import io
 import json
 import re
 import sys
+import unicodedata
 from pathlib import Path
 from typing import Any
 
 from validate_gpt_image2_parameters import validate_size_spec
+from safe_publish import atomic_text, publish
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CONFIG = ROOT / "配置" / "prompt_packs.json"
@@ -25,8 +28,10 @@ GENERATED_CSV_INDEX = "prompt_packs.index.csv"
 GENERATED_TAG_INDEX = "标签索引.md"
 GENERATED_TAG_COVERAGE_MATRIX = "标签覆盖矩阵.md"
 
-REQUIRED_CHARACTER_KEYS = ["display_name", "anchor", "must_keep", "avoid"]
+REQUIRED_CHARACTER_KEYS = ["display_name", "anchor", "hair", "lite_anchor", "must_keep", "avoid"]
 REQUIRED_TEMPLATE_KEYS = [
+    "lite_scene",
+    "aspect_policy",
     "task_type",
     "tags",
     "api_profile",
@@ -36,7 +41,7 @@ REQUIRED_TEMPLATE_KEYS = [
     "text_strategy",
     "safety",
 ]
-REQUIRED_PACK_KEYS = ["id", "title", "character", "template", "scene", "action", "extra_constraints"]
+REQUIRED_PACK_KEYS = ["id", "title", "character", "template", "scene", "action", "extra_constraints", "lite_action"]
 API_PROFILE_ORDER = ["model", "size", "quality", "output_format", "output_compression", "background"]
 VALID_API_QUALITIES = {"low", "medium", "high", "auto"}
 VALID_API_OUTPUT_FORMATS = {"png", "jpeg", "webp"}
@@ -227,7 +232,7 @@ def validate_string_list(value: Any, context: str, errors: list[str], *, min_ite
     return items
 
 
-def validate_api_profile(profile: Any, context: str, *, ratio: str = "9:16") -> list[str]:
+def validate_api_profile(profile: Any, context: str, *, ratio: str = "9:16", exact: bool = False) -> list[str]:
     errors: list[str] = []
     if not isinstance(profile, dict):
         return [f"{context}.api_profile 必须是 object"]
@@ -253,6 +258,8 @@ def validate_api_profile(profile: Any, context: str, *, ratio: str = "9:16") -> 
         except ValueError as exc:
             errors.append(f"{context}.api_profile.size 格式错误：{exc}")
         else:
+            if exact and ratio == "9:16" and not validation.is_exact_9_16:
+                errors.append(f"{context}.api_profile.size 必须是严格 9:16，例如 1008x1792")
             for item in validation.errors:
                 errors.append(f"{context}.api_profile.size 不符合 gpt-image-2 规格：{item}")
             for item in validation.warnings:
@@ -326,8 +333,8 @@ def validate_config(data: dict[str, Any], tag_taxonomy: dict[str, Any] | None = 
         for key in REQUIRED_CHARACTER_KEYS:
             if key not in char:
                 errors.append(f"characters.{char_id} 缺少 {key}")
-        for key in ["display_name", "anchor"]:
-            if not str(char.get(key, "")).strip():
+        for key in ["display_name", "anchor", "hair", "lite_anchor"]:
+            if not isinstance(char.get(key), str) or not char[key].strip():
                 errors.append(f"characters.{char_id}.{key} 不能为空")
         validate_string_list(char.get("must_keep"), f"characters.{char_id}.must_keep", errors, min_items=3)
         validate_string_list(char.get("avoid"), f"characters.{char_id}.avoid", errors, min_items=2)
@@ -348,8 +355,8 @@ def validate_config(data: dict[str, Any], tag_taxonomy: dict[str, Any] | None = 
         for key in REQUIRED_TEMPLATE_KEYS:
             if key not in template:
                 errors.append(f"templates.{template_id} 缺少 {key}")
-        for key in ["task_type", "composition", "lighting", "material", "text_strategy", "safety"]:
-            if not str(template.get(key, "")).strip():
+        for key in ["task_type", "lite_scene", "composition", "lighting", "material", "text_strategy", "safety"]:
+            if not isinstance(template.get(key), str) or not template[key].strip():
                 errors.append(f"templates.{template_id}.{key} 不能为空")
         safety = str(template.get("safety", ""))
         for term in ["非低俗", "不性感化"]:
@@ -365,8 +372,12 @@ def validate_config(data: dict[str, Any], tag_taxonomy: dict[str, Any] | None = 
             layout = str(template.get("composition", ""))
             if ratio not in layout or ("9:16" if ratio == "4:3" else "4:3") in layout:
                 errors.append(f"templates.{template_id}.composition 与画幅标签 {ratio} 不一致")
+        policy = template.get("aspect_policy")
+        if policy not in ("exact", "near") or ("4:3" in ratios and policy != "exact"):
+            errors.append(f"templates.{template_id}.aspect_policy 必须为 exact 或 near，横图只允许 exact")
         errors.extend(validate_api_profile(
-            template.get("api_profile"), f"templates.{template_id}", ratio="4:3" if "4:3" in ratios else "9:16"
+            template.get("api_profile"), f"templates.{template_id}",
+            ratio="4:3" if "4:3" in ratios else "9:16", exact=policy == "exact",
         ))
         if tag_values and "公开安全" not in tag_values:
             errors.append(f"templates.{template_id}.tags 必须包含 公开安全")
@@ -405,8 +416,8 @@ def validate_config(data: dict[str, Any], tag_taxonomy: dict[str, Any] | None = 
             errors.append(f"packs.{pack_id} 引用了不存在的角色：{pack.get('character')}")
         if pack.get("template") not in templates:
             errors.append(f"packs.{pack_id} 引用了不存在的模板：{pack.get('template')}")
-        for key in ["title", "scene", "action"]:
-            if not str(pack.get(key, "")).strip():
+        for key in ["title", "scene", "action", "lite_action"]:
+            if not isinstance(pack.get(key), str) or not pack[key].strip():
                 errors.append(f"packs.{pack_id}.{key} 不能为空")
         validate_string_list(pack.get("extra_constraints"), f"packs.{pack_id}.extra_constraints", errors)
 
@@ -423,8 +434,9 @@ def get_pack(data: dict[str, Any], pack_id: str) -> dict[str, Any]:
     for pack in data.get("packs", []):
         if pack.get("id") == pack_id:
             return pack
-    available = ", ".join(pack.get("id", "") for pack in data.get("packs", []))
-    raise KeyError(f"找不到 pack：{pack_id}。可用：{available}")
+    similar = difflib.get_close_matches(pack_id, [p["id"] for p in data["packs"]], n=3)
+    hint = "相近 ID：" + "、".join(similar) if similar else "请用 --list 查看可用 ID"
+    raise KeyError(f"找不到提示词：{pack_id}。{hint}")
 
 
 def format_api_profile(profile: dict[str, Any]) -> str:
@@ -458,6 +470,8 @@ def render_pack(data: dict[str, Any], pack_id: str, markdown: bool = False) -> s
         lines.append("```")
         lines.append("")
         lines.extend([
+            "<details>", "<summary>极简版 · 快速试拍</summary>", "",
+            "```text", render_lite(data, pack_id).strip(), "```", "", "</details>", "",
             "<details>", "<summary>单段简版 · 先试构图</summary>", "",
             "```text", render_compact(data, pack_id).strip(), "```", "", "</details>", "",
         ])
@@ -491,6 +505,9 @@ def render_pack(data: dict[str, Any], pack_id: str, markdown: bool = False) -> s
             "文字策略：",
             template["text_strategy"],
             "",
+            "本镜头要求：",
+            *[f"- {item}" for item in pack["extra_constraints"]],
+            "",
             "安全约束：",
             template["safety"],
             "",
@@ -498,13 +515,25 @@ def render_pack(data: dict[str, Any], pack_id: str, markdown: bool = False) -> s
         ]
     )
     lines.extend(f"- 不要混入{item}" for item in char["avoid"])
-    lines.extend(f"- {item}" for item in pack.get("extra_constraints", []))
     lines.extend(["", "质量约束："])
     lines.extend(f"- {item}" for item in data.get("global_quality_constraints", []))
 
     if markdown:
         lines.append("```")
     return "\n".join(lines).rstrip() + "\n"
+
+
+def render_lite(data: dict[str, Any], pack_id: str) -> str:
+    pack = get_pack(data, pack_id)
+    character = data["characters"][pack["character"]]
+    template = data["templates"][pack["template"]]
+    ratio = "4:3 横图" if "4:3" in template["tags"] else "9:16 竖构图"
+    text = "无文字、无水印" if "无文字" in template["tags"] else "少量短中文，无商标和水印"
+    return (
+        f"{ratio}，写实摄影。成年 coser 演绎{character['lite_anchor']}。"
+        f"{template['lite_scene']}{pack['lite_action']}"
+        f"自然肤色，衣料真实，非低俗、不性感化，{text}。\n"
+    )
 
 
 def render_compact(data: dict[str, Any], pack_id: str) -> str:
@@ -562,6 +591,9 @@ def render_pack_record(data: dict[str, Any], pack_id: str) -> dict[str, Any]:
         "action": pack["action"],
         "extra_constraints": pack.get("extra_constraints", []),
         "prompt": render_pack(data, pack_id),
+        "prompt_compact": render_compact(data, pack_id).strip(),
+        "prompt_lite": render_lite(data, pack_id).strip(),
+        "aspect_policy": template["aspect_policy"],
     }
 
 
@@ -645,6 +677,9 @@ def render_json_bundle_schema() -> str:
                     "scene",
                     "action",
                     "extra_constraints",
+                    "prompt_compact",
+                    "prompt_lite",
+                    "aspect_policy",
                     "prompt",
                 ],
                 "additionalProperties": False,
@@ -658,6 +693,9 @@ def render_json_bundle_schema() -> str:
                     "scene": {"type": "string", "minLength": 1, "pattern": "\\S"},
                     "action": {"type": "string", "minLength": 1, "pattern": "\\S"},
                     "extra_constraints": {"$ref": "#/$defs/string_list"},
+                    "prompt_compact": {"type": "string", "minLength": 1},
+                    "prompt_lite": {"type": "string", "minLength": 1},
+                    "aspect_policy": {"enum": ["exact", "near"]},
                     "prompt": {"type": "string", "minLength": 1, "pattern": "\\S"},
                 },
             },
@@ -817,6 +855,9 @@ def render_prompt_feed(data: dict[str, Any]) -> str:
             "tags": render_pack_tags(data, pack),
             "size": template["api_profile"]["size"],
             "prompt": render_pack(data, pack["id"]).strip(),
+            "prompt_compact": render_compact(data, pack["id"]).strip(),
+            "prompt_lite": render_lite(data, pack["id"]).strip(),
+            "aspect_policy": template["aspect_policy"],
         })
     return json.dumps(entries, ensure_ascii=False, indent=2) + "\n"
 
@@ -1035,7 +1076,7 @@ def render_generated_index(data: dict[str, Any]) -> str:
         "",
         "## 快速复制入口",
         "",
-        "点角色名打开提示词。复制「提示词」下的完整版，或展开「单段简版」先试构图。参数单独填写。",
+        "点角色名打开提示词。极简版用于试拍，单段简版用于日常出图，完整版用于控制细节。参数单独填写。",
         "",
         f"[纯文本源 {GENERATED_FEED}]({GENERATED_FEED}) · [按标签查找]({GENERATED_TAG_INDEX}) · [画幅与拍法](../模板/19-六种实拍场景.md)",
         "",
@@ -1122,51 +1163,45 @@ def render_generated_index(data: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def render_exports(data: dict[str, Any]) -> dict[str, str]:
+    files = {
+        "README.md": render_generated_index(data),
+        "覆盖矩阵.md": render_coverage_matrix(data),
+        GENERATED_TAG_INDEX: render_tag_index(data),
+        GENERATED_TAG_COVERAGE_MATRIX: render_tag_coverage_matrix(data),
+        GENERATED_FEED: render_prompt_feed(data),
+        GENERATED_JSON_BUNDLE: render_json_bundle(data),
+        GENERATED_JSON_BUNDLE_SCHEMA: render_json_bundle_schema(),
+        GENERATED_API_REQUESTS_JSONL: render_api_requests_jsonl(data),
+        GENERATED_API_REQUESTS_SCHEMA: render_api_requests_schema(),
+        GENERATED_CSV_INDEX: render_csv_index(data),
+    }
+    existing = {f.casefold() for f in files}
+    for pack in data["packs"]:
+        name = generated_filename(pack["id"])
+        if name.casefold() in existing:
+            raise ValueError(f"导出文件重名：{name}")
+        existing.add(name.casefold())
+        files[name] = render_pack(data, pack["id"], markdown=True)
+    return files
+
+
+def check_publishable(data: dict[str, Any]) -> None:
+    errors = validate_config(data)
+    if errors:
+        raise ValueError("配置未通过校验：" + "；".join(errors))
+    # Do not replace a good set if a newly edited prompt fails role or style checks.
+    from audit_character_prompts import audit
+    from lint_prompt_quality import lint, load_rules
+
+    errors = audit(data).errors + lint(data, load_rules()).errors
+    if errors:
+        raise ValueError("提示词预检失败：" + "；".join(errors))
+
+
 def export_all(data: dict[str, Any], out_dir: Path = DEFAULT_OUTPUT_DIR) -> list[Path]:
-    out_dir.mkdir(parents=True, exist_ok=True)
-    written: list[Path] = []
-    index_path = out_dir / "README.md"
-    index_path.write_text(render_generated_index(data), encoding="utf-8", newline="\n")
-    written.append(index_path)
-    matrix_path = out_dir / "覆盖矩阵.md"
-    matrix_path.write_text(render_coverage_matrix(data), encoding="utf-8", newline="\n")
-    written.append(matrix_path)
-    tag_index_path = out_dir / GENERATED_TAG_INDEX
-    tag_index_path.write_text(render_tag_index(data), encoding="utf-8", newline="\n")
-    written.append(tag_index_path)
-    tag_coverage_path = out_dir / GENERATED_TAG_COVERAGE_MATRIX
-    tag_coverage_path.write_text(render_tag_coverage_matrix(data), encoding="utf-8", newline="\n")
-    written.append(tag_coverage_path)
-    feed_path = out_dir / GENERATED_FEED
-    feed_path.write_text(render_prompt_feed(data), encoding="utf-8", newline="\n")
-    written.append(feed_path)
-    json_bundle_path = out_dir / GENERATED_JSON_BUNDLE
-    json_bundle_path.write_text(render_json_bundle(data), encoding="utf-8", newline="\n")
-    written.append(json_bundle_path)
-    json_bundle_schema_path = out_dir / GENERATED_JSON_BUNDLE_SCHEMA
-    json_bundle_schema_path.write_text(render_json_bundle_schema(), encoding="utf-8", newline="\n")
-    written.append(json_bundle_schema_path)
-    api_requests_path = out_dir / GENERATED_API_REQUESTS_JSONL
-    api_requests_path.write_text(render_api_requests_jsonl(data), encoding="utf-8", newline="\n")
-    written.append(api_requests_path)
-    api_requests_schema_path = out_dir / GENERATED_API_REQUESTS_SCHEMA
-    api_requests_schema_path.write_text(render_api_requests_schema(), encoding="utf-8", newline="\n")
-    written.append(api_requests_schema_path)
-    csv_index_path = out_dir / GENERATED_CSV_INDEX
-    csv_index_path.write_text(render_csv_index(data), encoding="utf-8", newline="\n")
-    written.append(csv_index_path)
-    expected_names = {"README.md", "覆盖矩阵.md", GENERATED_TAG_INDEX, GENERATED_TAG_COVERAGE_MATRIX}
-    for pack in data.get("packs", []):
-        pack_id = pack["id"]
-        filename = generated_filename(pack_id)
-        expected_names.add(filename)
-        path = out_dir / filename
-        path.write_text(render_pack(data, pack_id, markdown=True), encoding="utf-8", newline="\n")
-        written.append(path)
-    for stale in out_dir.glob("*.md"):
-        if stale.name not in expected_names:
-            stale.unlink()
-    return written
+    check_publishable(data)
+    return publish(out_dir, render_exports(data))
 
 
 def list_packs(data: dict[str, Any]) -> str:
@@ -1180,39 +1215,49 @@ def list_packs(data: dict[str, Any]) -> str:
     return "\n".join(rows) + "\n"
 
 
+def normalize_search(value: str) -> str:
+    return unicodedata.normalize("NFKC", value).casefold().strip()
+
+
+def search_aliases() -> dict[str, str]:
+    aliases = taxonomy_aliases(load_tag_taxonomy(DEFAULT_TAG_TAXONOMY))
+    return {normalize_search(k): normalize_search(v) for k, v in aliases.items()}
+
+
+def positive_terms(data: dict[str, Any], pack: dict[str, Any]) -> str:
+    template = data["templates"][pack["template"]]
+    char = data["characters"][pack["character"]]
+    return normalize_search(" ".join([
+        pack["id"], pack["title"], char["display_name"], char["anchor"], char["hair"], *char["must_keep"],
+        template["task_type"], template["api_profile"]["size"], *render_pack_tags(data, pack),
+        template["aspect_policy"], pack["scene"], pack["action"], pack["lite_action"],
+        template["lite_scene"], template["composition"], template["lighting"], template["material"],
+    ]))
+
+
 def search_packs(data: dict[str, Any], query: str, tag: str = "") -> list[dict[str, Any]]:
-    # Deliberately exclude character.avoid: other characters are named there.
-    terms = query.casefold().split()
+    aliases = search_aliases()
+    tag = normalize_search(tag)
+    tag = aliases.get(tag, tag)
+    terms = [aliases.get(word, word) for word in normalize_search(query).split()]
     matches = []
     for pack in data["packs"]:
-        tags = render_pack_tags(data, pack)
-        if tag and tag not in tags:
+        if tag and tag not in {normalize_search(v) for v in render_pack_tags(data, pack)}:
             continue
-        template = data["templates"][pack["template"]]
-        text = " ".join([
-            pack["id"], pack["title"], data["characters"][pack["character"]]["display_name"],
-            template["task_type"], template["api_profile"]["size"], *tags, pack["scene"], pack["action"],
-            template["composition"], template["lighting"], template["material"],
-        ]).casefold()
-        if all(term in text for term in terms):
+        text = positive_terms(data, pack)
+        if all(word in text for word in terms):
             matches.append(pack)
     return matches
 
 
 def list_packs_by_tag(data: dict[str, Any], tag: str, query: str = "") -> str:
-    tag = tag.strip()
-    rows = [f"匹配标签 `{tag}` 的 Prompt Pack：" if not query else f"搜索 `{query}`（标签：{tag or '全部'}）："]
     matches = search_packs(data, query, tag)
+    rows = [f"搜索 `{query or '全部'}`（标签：{tag or '全部'}，{len(matches)} 条）："]
     if not matches:
-        rows.append("- 未找到。可运行 `python 工具/build_prompt_pack.py --all` 后查看 `生成提示词/标签索引.md`。")
-        return "\n".join(rows) + "\n"
-    for pack in matches:
-        char = data["characters"].get(pack.get("character"), {})
-        template = data["templates"].get(pack.get("template"), {})
-        filename = generated_filename(str(pack.get("id", "")))
-        rows.append(
-            f"- {pack.get('id')}：{pack.get('title')} / {char.get('display_name', pack.get('character'))} / {template.get('task_type', pack.get('template'))} / {filename}"
-        )
+        rows.append("- 未找到。请减少关键词，或用 --list 查看全部；可试「角色卡」「横屏」「夜景」。")
+    for p in matches:
+        template = data["templates"][p["template"]]
+        rows.append(f"- {p['id']}：{p['title']} / {template['task_type']} / {template['api_profile']['size']}")
     return "\n".join(rows) + "\n"
 
 
@@ -1222,18 +1267,26 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG, help="Path to prompt_packs.json")
     parser.add_argument("--list", action="store_true", help="List available Prompt Packs")
     parser.add_argument("--search", help="Match all space-separated keywords, optionally within --tag")
-    parser.add_argument("--tag", help="List Prompt Packs that contain an exact tag")
+    parser.add_argument("--tag", help="Match a registered tag, alias, role or template ID")
     parser.add_argument("--validate", action="store_true", help="Validate config and exit")
     parser.add_argument("--all", action="store_true", help="Export every Prompt Pack as Markdown")
     parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUTPUT_DIR, help="Directory for --all exports")
-    parser.add_argument("--format", choices=["text", "compact", "markdown", "json", "api-json"], default="text", help="Output format")
+    parser.add_argument("--format", choices=["text", "lite", "compact", "markdown", "json", "api-json"], default="text", help="Output format")
     parser.add_argument("--out", type=Path, help="Write output to a file")
-    return parser.parse_args()
+    args = parser.parse_args()
+    listing = args.list or args.search is not None or args.tag is not None
+    if sum((listing, bool(args.pack_id), args.validate, args.all)) != 1:
+        parser.error("选择一个操作：提示词 ID、列表/搜索、--validate 或 --all")
+    if listing and args.format not in ("text", "json"):
+        parser.error("搜索和列表仅支持 --format text 或 json")
+    if (args.validate or args.all) and (args.out or args.format != "text"):
+        parser.error("--all 和 --validate 不能与 --out / --format 组合，批量导出请用 --out-dir")
+    if not args.all and args.out_dir != DEFAULT_OUTPUT_DIR:
+        parser.error("--out-dir 只适用于 --all")
+    return args
 
 
-def main() -> int:
-    configure_stdout()
-    args = parse_args()
+def run(args: argparse.Namespace) -> int:
     data = load_config(args.config)
     errors = validate_config(data)
     if errors:
@@ -1246,14 +1299,6 @@ def main() -> int:
         print("OK：Prompt Pack 配置通过校验。")
         return 0
 
-    if args.list:
-        print(list_packs(data), end="")
-        return 0
-
-    if args.tag or args.search:
-        print(list_packs_by_tag(data, args.tag or "", args.search or ""), end="")
-        return 0
-
     if args.all:
         out_dir = args.out_dir if args.out_dir.is_absolute() else ROOT / args.out_dir
         written = export_all(data, out_dir)
@@ -1262,11 +1307,17 @@ def main() -> int:
             print(f"- {path}")
         return 0
 
-    if not args.pack_id:
-        print("请提供 pack_id，或使用 --list 查看可用组合。")
-        return 2
-
-    if args.format == "compact":
+    if args.pack_id is None:
+        if args.format == "json":
+            matches = search_packs(data, args.search or "", args.tag or "")
+            output = json.dumps([render_pack_record(data, p["id"]) for p in matches], ensure_ascii=False, indent=2) + "\n"
+        elif args.tag is not None or args.search is not None:
+            output = list_packs_by_tag(data, args.tag or "", args.search or "")
+        else:
+            output = list_packs(data)
+    elif args.format == "lite":
+        output = render_lite(data, args.pack_id)
+    elif args.format == "compact":
         output = render_compact(data, args.pack_id)
     elif args.format == "json":
         output = json.dumps(render_pack_record(data, args.pack_id), ensure_ascii=False, indent=2) + "\n"
@@ -1276,12 +1327,20 @@ def main() -> int:
         output = render_pack(data, args.pack_id, markdown=args.format == "markdown")
     if args.out:
         out_path = args.out if args.out.is_absolute() else ROOT / args.out
-        out_path.parent.mkdir(parents=True, exist_ok=True)
-        out_path.write_text(output, encoding="utf-8", newline="\n")
+        atomic_text(out_path, output, backup=True)
         print(f"已写入：{out_path}")
     else:
         print(output, end="")
     return 0
+
+
+def main() -> int:
+    configure_stdout()
+    try:
+        return run(parse_args())
+    except (OSError, ValueError, KeyError) as exc:
+        print(f"未完成：{exc}", file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":

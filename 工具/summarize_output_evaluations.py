@@ -7,6 +7,8 @@ from pathlib import Path
 from typing import Any
 
 from build_prompt_pack import DEFAULT_CONFIG, load_config
+from safe_publish import atomic_text
+from validate_output_evaluations import report_path, reviewed_trials
 from validate_output_evaluations import DEFAULT_EVALUATIONS, DEFAULT_FAILURE_FIX_LEXICON, SCORE_LIMITS, load_json, validate_document
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -48,7 +50,9 @@ def render_summary(document: dict[str, Any], config: dict[str, Any], failure_lex
     if failure_lexicon is None:
         failure_lexicon = load_json(DEFAULT_FAILURE_FIX_LEXICON)
     validation = validate_document(document, config, failure_lexicon=failure_lexicon)
-    evaluations = document.get("evaluations", []) if isinstance(document.get("evaluations"), list) else []
+    all_rows = [r for r in document.get("evaluations", []) if isinstance(r, dict)]
+    evaluations = reviewed_trials(document) if not validation.errors else []
+    excluded = [r for r in all_rows if r not in evaluations]
     packs = {pack.get("id"): pack for pack in config.get("packs", []) if pack.get("id")}
     characters = config.get("characters", {})
     failure_titles = {
@@ -68,10 +72,10 @@ def render_summary(document: dict[str, Any], config: dict[str, Any], failure_lex
         "",
         "这个报告由 `工具/summarize_output_evaluations.py` 自动生成，用于从结构化评分记录里快速查看平均分、决策分布和常见问题。",
         "",
-        "- 统计范围：本次输入的评分记录。默认使用 `评估/output_evaluations.example.json` 演示流程，不代表全库实测。",
-        f"- 记录数：{count}",
-        f"- 平均总分：{fmt_average(average_total)} / 100",
-        f"- 公开安全记录：{public_safe_count} / {count}",
+        "- 仅统计 `source=trial` 且 `status=reviewed` 的实测记录。示例、草稿和未分类旧记录不计入均分。",
+        f"- 已评实测：{count} 条；未计入：{len(excluded)} 条。",
+        f"- 平均总分：{fmt_average(average_total)} / 100" if count else "- 平均总分：未测",
+        f"- 公开安全记录：{public_safe_count} / {count}" if count else "- 公开安全记录：未测",
         f"- 校验错误：{len(validation.errors)}",
         f"- 校验警告：{len(validation.warnings)}",
         "",
@@ -92,7 +96,7 @@ def render_summary(document: dict[str, Any], config: dict[str, Any], failure_lex
             if isinstance(item, dict) and isinstance(item.get("scores"), dict)
         ]
         average = sum(values) / len(values) if values else 0
-        score_rows.append([SCORE_LABELS[key], f"{fmt_average(average)} / {max_value}"])
+        score_rows.append([SCORE_LABELS[key], f"{fmt_average(average)} / {max_value}" if values else "未测"])
     lines.extend(table(["项目", "平均分"], score_rows))
 
     lines.extend(["", "## 常见问题", ""])
@@ -139,14 +143,22 @@ def render_summary(document: dict[str, Any], config: dict[str, Any], failure_lex
                 str(item.get("id", "")),
                 character.get("display_name", char_id),
                 pack.get("title", pack_id),
+                str(item.get("variant", "未标版本")),
+                str(item.get("model", "未记录")),
+                str(item.get("size", "未记录")),
                 str(item.get("total_score", "")),
                 DECISION_LABELS.get(str(item.get("decision", "")), str(item.get("decision", ""))),
                 "、".join(str(failure_id) for failure_id in item.get("failure_ids", [])),
                 str(item.get("next_action", "")),
             ]
         )
-    lines.extend(table(["ID", "角色", "Prompt Pack", "总分", "决策", "失败类型", "下一步"], detail_rows))
+    lines.extend(table(["ID", "角色", "Prompt Pack", "版本", "模型", "尺寸", "总分", "决策", "失败类型", "下一步"], detail_rows))
 
+    if excluded:
+        lines.extend(["", "## 未计入实测的记录", ""])
+        for item in excluded:
+            reason = f"{item.get('source', '未分类')} / {item.get('status', '待确认')}"
+            lines.append(f"- `{item.get('id', '')}`：{reason}；问题标签：{'、'.join(item.get('failure_ids', [])) or '无'}")
     lines.extend(["", "## 校验结果", ""])
     if validation.errors:
         lines.extend(["### 错误", ""])
@@ -175,32 +187,24 @@ def parse_args() -> argparse.Namespace:
 def main() -> int:
     configure_stdout()
     args = parse_args()
-    document = load_json(args.file)
-    config = load_config(args.config)
-    failure_lexicon = load_json(args.failure_lexicon)
-    validation = validate_document(document, config, failure_lexicon=failure_lexicon)
-    report = render_summary(document, config, failure_lexicon)
-
-    if args.check:
+    try:
+        destination = report_path(args.file, args.report, DEFAULT_REPORT)
+        document = load_json(args.file)
+        config = load_config(args.config)
+        failure_lexicon = load_json(args.failure_lexicon)
+        validation = validate_document(document, config, failure_lexicon=failure_lexicon)
         if validation.errors:
-            print("出图评分汇总校验失败：")
-            for item in validation.errors:
-                print(f"- {item}")
-            return 1
-        if not args.report.exists() or args.report.read_text(encoding="utf-8") != report:
-            print("出图评分汇总已过期，请运行：python 工具/summarize_output_evaluations.py")
-            return 1
-        print("OK：出图评分汇总已同步。")
-        return 0
-
-    args.report.parent.mkdir(parents=True, exist_ok=True)
-    args.report.write_text(report, encoding="utf-8", newline="\n")
-    if validation.errors:
-        print("出图评分汇总校验失败：")
-        for item in validation.errors:
-            print(f"- {item}")
+            raise ValueError("；".join(validation.errors))
+        report = render_summary(document, config, failure_lexicon)
+        if args.check:
+            if not destination.exists() or destination.read_text(encoding="utf-8") != report:
+                raise ValueError(f"报告缺失或已过期：{destination}")
+        else:
+            atomic_text(destination, report, backup=destination != DEFAULT_REPORT)
+            print(f"已写入出图评分汇总：{destination}")
+    except (ValueError, OSError) as exc:
+        print(f"出图评分汇总校验失败：{exc}", file=sys.stderr)
         return 1
-    print(f"已写入出图评分汇总：{args.report}")
     print("OK：出图评分汇总已同步。")
     return 0
 

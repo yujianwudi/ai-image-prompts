@@ -39,6 +39,7 @@ RULE_FIELDS = {
     "category",
     "severity",
     "applies_to",
+    "templates",
     "detect_terms",
     "problem",
     "fix_prompt",
@@ -169,6 +170,16 @@ def validate_document(document: dict[str, Any], config: dict[str, Any]) -> Failu
         if len(fix_prompt.strip()) < 20:
             errors.append(f"{rule_id} fix_prompt 过短，无法作为可复制修正词")
 
+        if "templates" in rule:
+            targets = rule["templates"]
+            if (not isinstance(targets, list) or not targets
+                    or any(not isinstance(k, str) or k not in config["templates"] for k in targets)
+                    or len(set(targets)) != len(targets)):
+                errors.append(f"{rule_id} templates 需要不重复且已登记的模板 ID")
+        remaining = fix_prompt.replace("{正确发型描述}", "").replace("{目标画幅}", "")
+        if "{" in remaining or "}" in remaining:
+            errors.append(f"{rule_id} fix_prompt 有未登记占位符")
+
         applies_to = rule.get("applies_to")
         if not isinstance(applies_to, list) or not applies_to:
             errors.append(f"{rule_id} applies_to 必须是非空 array")
@@ -264,7 +275,7 @@ def render_markdown(document: dict[str, Any]) -> str:
         "",
         "1. 先在出图评分里记录具体问题。",
         "2. 到本文件找到对应失败类型。",
-        "3. 复制“修正”里的自然语言约束做编辑或重生成。",
+        "3. 带花括号的是模板变量，请通过 `suggest_failure_fixes.py` 代入实际角色及画幅后再复制。",
         "4. 如果要新增失败类型，修改 `评估/failure_fix_lexicon.json`，再运行：",
         "",
         "```powershell",
@@ -283,6 +294,7 @@ def render_markdown(document: dict[str, Any]) -> str:
                 f"- 分类：`{rule.get('category', '')}`",
                 f"- 严重级别：`{rule.get('severity', '')}`",
                 f"- 适用角色：{applies_to}",
+                "- 适用模板：" + "、".join(rule.get("templates", ["全部"])),
                 f"- 后续动作：`{rule.get('next_action', '')}`",
                 f"- 识别线索：{detect_terms}",
                 "",

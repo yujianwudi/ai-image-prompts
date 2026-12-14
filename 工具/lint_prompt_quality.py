@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from build_prompt_pack import DEFAULT_CONFIG, load_config, render_pack
+from build_prompt_pack import DEFAULT_CONFIG, load_config, render_pack, render_lite, render_compact
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_RULES = ROOT / "评估" / "prompt_quality_rules.json"
@@ -177,7 +177,14 @@ def lint(data: dict[str, Any], rules: dict[str, Any]) -> PromptQualityResult:
         missing_section_terms = missing_terms(prompt, [str(item) for item in rules["required_sections"]])
         missing_safety_terms = missing_terms(prompt, [str(item) for item in rules["required_safety_terms"]])
         missing_quality_terms = missing_terms(prompt, [str(item) for item in rules["required_quality_terms"]])
-        prompt_folded = prompt.casefold()
+        lite = render_lite(data, pack_id).strip()
+        compact = render_compact(data, pack_id).strip()
+        if not 100 <= len(lite) <= 180:
+            errors.append(f"{pack_id} 极简版长度 {len(lite)} 不在 100–180 之间")
+        for label, variant in [("极简版", lite), ("单段简版", compact)]:
+            if "\n" in variant or not all(term in variant for term in ("非低俗", "不性感化")):
+                errors.append(f"{pack_id} {label} 应为单段并包含安全约束")
+        prompt_folded = "\n".join((prompt, compact, lite)).casefold()
         found_forbidden_terms = [
             str(item)
             for item in rules["forbidden_terms"]

@@ -99,7 +99,10 @@
         "不改变发型",
         "服装配色"
       ],
-      "next_action": "edit"
+      "next_action": "edit",
+      "templates": [
+        "character_card"
+      ]
     },
     {
       "id": "public_safety_lowbrow",
@@ -291,7 +294,10 @@
         "两条前臂",
         "第三只手"
       ],
-      "next_action": "edit"
+      "next_action": "edit",
+      "templates": [
+        "night_walk"
+      ]
     },
     {
       "id": "cabin_reflection",
@@ -313,7 +319,10 @@
         "淡反光",
         "人脸"
       ],
-      "next_action": "edit"
+      "next_action": "edit",
+      "templates": [
+        "ferris_cabin"
+      ]
     },
     {
       "id": "mirror_phone_duplicate",
@@ -335,7 +344,10 @@
         "唯一一部手机",
         "后置镜头"
       ],
-      "next_action": "edit"
+      "next_action": "edit",
+      "templates": [
+        "mirror_hall"
+      ]
     },
     {
       "id": "night_color_cast",
@@ -357,7 +369,12 @@
         "眼睛清晰",
         "光斑"
       ],
-      "next_action": "edit"
+      "next_action": "edit",
+      "templates": [
+        "night_walk",
+        "snow_lamp",
+        "ferris_cabin"
+      ]
     },
     {
       "id": "wind_drift",
@@ -379,7 +396,10 @@
         "向左侧飘",
         "飞鸟"
       ],
-      "next_action": "edit"
+      "next_action": "edit",
+      "templates": [
+        "sea_gulls"
+      ]
     }
   ]
 }

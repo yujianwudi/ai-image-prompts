@@ -93,6 +93,9 @@
         "scene",
         "action",
         "extra_constraints",
+        "prompt_compact",
+        "prompt_lite",
+        "aspect_policy",
         "prompt"
       ],
       "additionalProperties": false,
@@ -130,6 +133,20 @@
         },
         "extra_constraints": {
           "$ref": "#/$defs/string_list"
+        },
+        "prompt_compact": {
+          "type": "string",
+          "minLength": 1
+        },
+        "prompt_lite": {
+          "type": "string",
+          "minLength": 1
+        },
+        "aspect_policy": {
+          "enum": [
+            "exact",
+            "near"
+          ]
         },
         "prompt": {
           "type": "string",

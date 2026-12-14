@@ -77,7 +77,9 @@
         "display_name",
         "anchor",
         "must_keep",
-        "avoid"
+        "avoid",
+        "hair",
+        "lite_anchor"
       ],
       "additionalProperties": false,
       "properties": {
@@ -96,6 +98,16 @@
         },
         "avoid": {
           "$ref": "#/$defs/string_list"
+        },
+        "hair": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "lite_anchor": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
         }
       }
     },
@@ -109,7 +121,9 @@
         "lighting",
         "material",
         "text_strategy",
-        "safety"
+        "safety",
+        "lite_scene",
+        "aspect_policy"
       ],
       "additionalProperties": false,
       "properties": {
@@ -160,6 +174,17 @@
           "type": "string",
           "minLength": 1,
           "pattern": "\\S"
+        },
+        "lite_scene": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "aspect_policy": {
+          "enum": [
+            "exact",
+            "near"
+          ]
         }
       }
     },
@@ -257,7 +282,8 @@
         "template",
         "scene",
         "action",
-        "extra_constraints"
+        "extra_constraints",
+        "lite_action"
       ],
       "additionalProperties": false,
       "properties": {
@@ -290,6 +316,11 @@
         },
         "extra_constraints": {
           "$ref": "#/$defs/string_list"
+        },
+        "lite_action": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
         }
       }
     }

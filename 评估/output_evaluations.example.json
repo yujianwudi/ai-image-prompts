@@ -28,7 +28,9 @@
         "README 样张为横向展示图，不代表正式 Prompt Pack 的 9:16 输出规格。"
       ],
       "next_action": "作为 README 公开预览样张保留；正式出图仍按 Prompt Pack 的 9:16 规格生成。",
-      "notes": "示例评估记录，用于演示结构化评分字段。"
+      "notes": "示例评估记录，用于演示结构化评分字段。",
+      "status": "reviewed",
+      "source": "example"
     }
   ]
 }
