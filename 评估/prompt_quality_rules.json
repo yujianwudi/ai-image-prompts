@@ -1,6 +1,6 @@
 {
   "$schema": "prompt_quality_rules.schema.json",
-  "version": "2026-06-10-prompt-quality-rules-forbidden-platforms",
+  "version": "2026-12-14-photo-scenes",
   "description": "Prompt Pack 生成前文本质量预检规则。用于检查自动生成 prompt 是否保留结构、安全、防串、模板意图和角色锚点，并拦截外部平台参数或关键词风格污染。",
   "length": {
     "min_chars": 500,
@@ -70,6 +70,48 @@
       "竖版社媒封面缩略图",
       "9:16",
       "短标题"
+    ],
+    "dessert_counter": [
+      "甜品店",
+      "4:3",
+      "瓷盘",
+      "盘沿",
+      "玻璃柜"
+    ],
+    "night_walk": [
+      "夜街",
+      "4:3",
+      "第一人称",
+      "两条前臂",
+      "店窗暖光"
+    ],
+    "ferris_cabin": [
+      "摩天轮",
+      "4:3",
+      "前置镜头",
+      "窗框",
+      "第二张脸"
+    ],
+    "snow_lamp": [
+      "雪夜",
+      "9:16",
+      "路灯",
+      "肩头积雪",
+      "橱窗"
+    ],
+    "sea_gulls": [
+      "海边飞鸟",
+      "4:3",
+      "地平线",
+      "海鸥",
+      "画面左侧"
+    ],
+    "mirror_hall": [
+      "对镜自拍",
+      "9:16",
+      "一面平镜",
+      "一部手机",
+      "后置镜头"
     ]
   }
 }

@@ -68,7 +68,7 @@ def render_summary(document: dict[str, Any], config: dict[str, Any], failure_lex
         "",
         "这个报告由 `工具/summarize_output_evaluations.py` 自动生成，用于从结构化评分记录里快速查看平均分、决策分布和常见问题。",
         "",
-        f"- 来源文件：`评估/output_evaluations.example.json`",
+        "- 统计范围：本次输入的评分记录。默认使用 `评估/output_evaluations.example.json` 演示流程，不代表全库实测。",
         f"- 记录数：{count}",
         f"- 平均总分：{fmt_average(average_total)} / 100",
         f"- 公开安全记录：{public_safe_count} / {count}",

@@ -12,6 +12,7 @@ from build_prompt_pack import (
     GENERATED_API_REQUESTS_JSONL,
     GENERATED_API_REQUESTS_SCHEMA,
     GENERATED_CSV_INDEX,
+    GENERATED_FEED,
     GENERATED_JSON_BUNDLE,
     GENERATED_JSON_BUNDLE_SCHEMA,
     GENERATED_TAG_COVERAGE_MATRIX,
@@ -20,6 +21,7 @@ from build_prompt_pack import (
     load_config,
     render_coverage_matrix,
     render_csv_index,
+    render_prompt_feed,
     render_api_requests_jsonl,
     render_api_requests_schema,
     render_generated_index,
@@ -125,6 +127,11 @@ REFERENCE_REPOS = [
     "EvoLinkAI/awesome-gpt-image-2-API-and-Prompts",
     "freestylefly/awesome-gpt-image-2",
     "YouMind-OpenLab/awesome-gpt-image-2",
+    "glidea/banana-prompt-quicker",
+    "davidwuw0811-boop/awesome-gpt-image2-prompts",
+    "ZeroLu/awesome-gpt-image",
+    "ImgEdify/Awesome-GPT4o-Image-Prompts",
+    "YouMind-OpenLab/awesome-nano-banana-pro-prompts",
 ]
 
 LOCAL_LINK_RE = re.compile(r"!?\[[^\]]*\]\(([^)]+)\)")
@@ -649,7 +656,11 @@ def check_preview_images(errors: list[str], warnings: list[str]) -> None:
                 errors.append(f"README 预览图 alt 与 manifest caption 不一致：{target} -> 应为 {expected_caption}")
 
         targets = [m.group(1) for m in HTML_SRC_RE.finditer(readme)]
-        targets.extend(m.group(1) for m in LOCAL_LINK_RE.finditer(readme))
+        # Documentation and manifest links in 预览图/ are not preview images.
+        targets.extend(
+            m.group(1) for m in LOCAL_LINK_RE.finditer(readme)
+            if m.group(0).startswith("!") or Path(clean_target(m.group(1))).suffix.lower() in {".jpg", ".jpeg", ".png", ".webp"}
+        )
         for raw in targets:
             target = clean_target(raw)
             if not target.startswith("预览图/"):
@@ -916,7 +927,11 @@ def check_generated_prompt_outputs(errors: list[str]) -> None:
         if path.name not in expected_files:
             errors.append(f"自动生成提示词目录存在多余 Markdown：生成提示词/{path.name}")
 
-    expected_json_files = {GENERATED_JSON_BUNDLE, GENERATED_JSON_BUNDLE_SCHEMA, GENERATED_API_REQUESTS_SCHEMA}
+    feed_path = out_dir / GENERATED_FEED
+    if not feed_path.exists() or feed_path.read_text(encoding="utf-8") != render_prompt_feed(data):
+        errors.append(f"提示词源缺失或已过期：生成提示词/{GENERATED_FEED}")
+
+    expected_json_files = {GENERATED_FEED, GENERATED_JSON_BUNDLE, GENERATED_JSON_BUNDLE_SCHEMA, GENERATED_API_REQUESTS_SCHEMA}
     for path in out_dir.glob("*.json"):
         if path.name not in expected_json_files:
             errors.append(f"自动生成提示词目录存在多余 JSON：生成提示词/{path.name}")

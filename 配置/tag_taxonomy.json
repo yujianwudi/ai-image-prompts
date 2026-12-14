@@ -1,6 +1,6 @@
 {
   "$schema": "tag_taxonomy.schema.json",
-  "version": "2026-06-10",
+  "version": "2026-12-14",
   "description": "Prompt Pack 模板 tags 的受控词表。新增 tags 前先登记，避免同义词漂移。",
   "categories": [
     {
@@ -48,7 +48,7 @@
     {
       "id": "9:16",
       "category": "composition",
-      "description": "手机竖屏方向；严格尺寸仍以平台参数模板和校验工具为准。",
+      "description": "竖屏构图目标。旧模板允许 1% 相对误差；严格成片应满足宽 × 16 = 高 × 9。",
       "aliases": [
         "竖图",
         "手机竖图"
@@ -132,6 +132,45 @@
       "id": "社媒封面",
       "category": "output_type",
       "description": "适合社媒发布、展示或教程封面的竖版视觉。"
+    },
+    {
+      "id": "4:3",
+      "category": "composition",
+      "description": "横向取景，宽 × 3 = 高 × 4。动作和环境都要留在画幅内。",
+      "aliases": [
+        "横图",
+        "横屏"
+      ]
+    },
+    {
+      "id": "甜品店",
+      "category": "scene",
+      "description": "甜品店递盘抓拍；按场景检索四位角色的独立动作。"
+    },
+    {
+      "id": "夜街",
+      "category": "scene",
+      "description": "夜街牵手回望；按场景检索四位角色的独立动作。"
+    },
+    {
+      "id": "摩天轮",
+      "category": "scene",
+      "description": "摩天轮座舱自拍；按场景检索四位角色的独立动作。"
+    },
+    {
+      "id": "雪夜",
+      "category": "scene",
+      "description": "雪夜路灯回眸；按场景检索四位角色的独立动作。"
+    },
+    {
+      "id": "海边飞鸟",
+      "category": "scene",
+      "description": "海风与飞鸟；按场景检索四位角色的独立动作。"
+    },
+    {
+      "id": "对镜自拍",
+      "category": "scene",
+      "description": "展馆走廊对镜自拍；按场景检索四位角色的独立动作。"
     }
   ]
 }

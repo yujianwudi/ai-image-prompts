@@ -119,7 +119,19 @@
           "pattern": "\\S"
         },
         "tags": {
-          "$ref": "#/$defs/string_list"
+          "$ref": "#/$defs/string_list",
+          "oneOf": [
+            {
+              "contains": {
+                "const": "9:16"
+              }
+            },
+            {
+              "contains": {
+                "const": "4:3"
+              }
+            }
+          ]
         },
         "api_profile": {
           "$ref": "#/$defs/api_profile"

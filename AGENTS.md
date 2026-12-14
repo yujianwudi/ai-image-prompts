@@ -8,9 +8,9 @@
 
 - 写实 cosplay。
 - 室内漫展手机随手拍。
-- 9:16 竖图。
+- 9:16 竖构图、4:3 横构图。
 - 非低俗、不性感化、真实服装质感。
-- 芙宁娜、茜特菈莉、多莉 / 朵莉亚三位角色防串。
+- 芙宁娜、茜特菈莉、多莉 / 朵莉亚、流萤四位角色防串。
 
 不要把它当成普通代码仓库随便重构。这里很多文件是给人直接复制使用的提示词，改动要兼顾可读性、可复制性和公开安全。
 
@@ -52,7 +52,7 @@ python 工具/run_quality_gate.py --refresh-generated
 
 1. 改 `配置/prompt_packs.json` 或生成脚本。
 2. 运行 `python 工具/run_quality_gate.py --refresh-generated`。
-3. 检查 `生成提示词/README.md`、`生成提示词/覆盖矩阵.md`、`生成提示词/标签索引.md`、`生成提示词/标签覆盖矩阵.md`、JSON bundle、API 请求 JSONL/schema 和 CSV 索引是否符合预期。
+3. 检查 `生成提示词/README.md`、`生成提示词/覆盖矩阵.md`、`生成提示词/标签索引.md`、`生成提示词/标签覆盖矩阵.md`、纯文本源 `prompts.json`、JSON bundle、API 请求 JSONL/schema 和 CSV 索引是否符合预期。
 
 ## 提示词风格规则
 
@@ -74,7 +74,7 @@ OpenAI `gpt-image-2` 相关模板优先使用自然语言分段，不要只堆�
 新增或修改 Prompt Pack 模板时，`templates.*.tags` 必须保留用途标签，并包含 `公开安全`；`templates.*.api_profile` 必须同步记录 gpt-image-2 推荐参数。tags 和 api_profile 都会进入 JSON bundle、API 请求 JSONL 和 CSV 索引，用于后续筛选与接 API。
 新增 tag 前必须先登记到 `配置/tag_taxonomy.json`，不要直接在 `prompt_packs.json` 里发明同义词。比如模板里应使用正式标签 `商业海报`，不要写成 `商业海报图`。
 
-严格 9:16 的 OpenAI 竖图参数优先写 `1024x1824`。`1024x1536` 是 2:3 备选，不要标成严格 9:16；jpeg/webp 的 `output_compression` 要写 0-100，png 不写压缩率。
+每个模板在 tags 中只能标一种画幅，composition 和 size 要匹配。严格 9:16 用 `1008x1792`，`1024x1824` 与 `1088x1936` 只是接近 9:16；4:3 横图用 `1536x1152`。`1024x1536` 是 2:3 备选，不要标成严格 9:16；jpeg/webp 的 `output_compression` 要写 0-100，png 不写压缩率。
 推荐尺寸档位和 API 约束先看 `模板/06-gpt-image-2官方规格自检清单.md`，机器校验入口是 `python 工具/validate_gpt_image2_parameters.py --check`。
 
 不要把 Midjourney 参数写进 OpenAI API 参数，例如：
@@ -89,13 +89,14 @@ Prompt Pack 的渲染文本同样不能泄漏外部平台写法；`评估/prompt
 
 ## 角色防串规则
 
-三位角色的专属锚点不能互相污染：
+四位角色的专属锚点不能互相污染：
 
 - 芙宁娜：白蓝短发、蓝黑小礼帽、枫丹蓝白歌剧服、水滴宝石、自信俏皮的歌剧感。
 - 茜特菈莉：淡粉紫长发、前侧细辫、黑紫纳塔萨满服、冷淡安静神秘感。
 - 多莉 / 朵莉亚：成年 coser、小个子表达、粉色卷发、方形眼镜、紫金商人帽、金币钱袋、小灯壶道具。
+- 流萤：银灰长发、浅青发梢、深色发箍、蝶翼发饰、青绿领结和短披肩。
 
-写茜特菈莉或多莉时，必须主动防止串到芙宁娜：
+写茜特菈莉、多莉或流萤时，必须主动防止串到芙宁娜：
 
 ```text
 不要混入芙宁娜的白蓝短发、蓝黑礼帽、枫丹蓝白歌剧服和水神舞台女王气质。

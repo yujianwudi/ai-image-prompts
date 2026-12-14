@@ -330,6 +330,7 @@ class PromptPackToolTests(unittest.TestCase):
                 GENERATED_API_REQUESTS_JSONL,
                 GENERATED_API_REQUESTS_SCHEMA,
                 GENERATED_CSV_INDEX,
+                "prompts.json",
             } | {
                 generated_filename(pack["id"]) for pack in self.data["packs"]
             }
@@ -537,10 +538,10 @@ class PromptPackToolTests(unittest.TestCase):
 
         for profile in RECOMMENDED_PROFILES:
             with self.subTest(profile=profile.name):
-                result = validate_size_spec(profile.size, require_9_16=True)
+                result = validate_size_spec(profile.size, require_9_16=profile.ratio == "9:16", require_4_3=profile.ratio == "4:3")
                 self.assertEqual(result.errors, ())
                 self.assertEqual(result.warnings, ())
-                self.assertTrue(result.is_near_9_16)
+                self.assertTrue(result.is_exact_4_3 if profile.ratio == "4:3" else result.is_near_9_16)
 
         fallback = validate_size_spec("1024x1536", require_9_16=True)
         self.assertEqual(fallback.errors, ())
@@ -554,10 +555,11 @@ class PromptPackToolTests(unittest.TestCase):
             profile = template["api_profile"]
             with self.subTest(template=template_id):
                 self.assertEqual(profile["model"], "gpt-image-2")
-                result = validate_size_spec(profile["size"], require_9_16=True)
+                horizontal = "4:3" in template["tags"]
+                result = validate_size_spec(profile["size"], require_9_16=not horizontal, require_4_3=horizontal)
                 self.assertEqual(result.errors, ())
                 self.assertEqual(result.warnings, ())
-                self.assertTrue(result.is_near_9_16)
+                self.assertTrue(result.is_exact_4_3 if horizontal else result.is_near_9_16)
                 self.assertIn(profile["quality"], {"low", "medium", "high", "auto"})
                 self.assertIn(profile["output_format"], {"png", "jpeg", "webp"})
                 self.assertEqual(profile["background"], "opaque")
@@ -702,7 +704,9 @@ class PromptPackToolTests(unittest.TestCase):
         self.assertEqual(schema["$defs"]["rule"]["properties"]["fix_prompt"]["pattern"], "\\S")
         result = validate_failure_fix_document(document, self.data)
         self.assertEqual(result.errors, [])
-        self.assertEqual(len(document["rules"]), 11)
+        self.assertEqual(len(document["rules"]), 16)
+        self.assertTrue({"grip_overlap", "cabin_reflection", "mirror_phone_duplicate", "night_color_cast", "wind_drift"}
+                        <= {rule["id"] for rule in document["rules"]})
         self.assertIn("furina_contamination", {rule["id"] for rule in document["rules"]})
         self.assertIn("composition_ratio_mismatch", {rule["id"] for rule in document["rules"]})
         report_path = ROOT / "评估" / "失败修正词库.md"

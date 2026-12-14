@@ -47,7 +47,7 @@ def render_fix_suggestions(document: dict[str, Any], config: dict[str, Any], fai
         "这个报告由 `工具/suggest_failure_fixes.py` 根据结构化出图评分记录和失败修正词库自动生成。",
         "它只为 `edit` / `regenerate` / `reject` 记录把 `failure_ids` 转成可复制的修正提示词；`keep` 记录里的 failure_ids 仅进入统计。",
         "",
-        f"- 来源评分：`评估/output_evaluations.example.json`",
+        "- 评分范围：仅本次输入；默认使用 `评估/output_evaluations.example.json` 演示。",
         f"- 来源词库：`评估/failure_fix_lexicon.json`",
         f"- 记录数：{len(evaluations)}",
         f"- 校验错误：{len(validation.errors)}",
@@ -95,6 +95,11 @@ def render_fix_suggestions(document: dict[str, Any], config: dict[str, Any], fai
             rule = failure_rules.get(failure_id, {})
             title = str(rule.get("title", failure_id))
             action = str(rule.get("next_action", "edit"))
+            template = config.get("templates", {}).get(pack.get("template"), {})
+            ratio = "4:3 横图" if "4:3" in template.get("tags", []) else "9:16 竖图构图"
+            size = template.get("api_profile", {}).get("size")
+            target = f"{ratio}（{size}）" if size else "所选模板的画幅"
+            fix = str(rule.get("fix_prompt", "")).replace("{目标画幅}", target)
             lines.extend(
                 [
                     f"#### `{failure_id}`：{title}",
@@ -104,7 +109,7 @@ def render_fix_suggestions(document: dict[str, Any], config: dict[str, Any], fai
                     f"- 建议动作：{ACTION_LABELS.get(action, action)}",
                     "",
                     "```text",
-                    str(rule.get("fix_prompt", "")),
+                    fix,
                     "```",
                     "",
                 ]

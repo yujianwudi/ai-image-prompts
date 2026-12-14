@@ -51,7 +51,7 @@ python 工具/build_prompt_pack.py dori_commercial_poster --out 示例/自动生
 "$schema": "prompt_packs.schema.json"
 ```
 
-支持 JSON Schema 的编辑器可以根据 `配置/prompt_packs.schema.json` 提示字段结构。质量门禁也会检查 `$schema` 是否存在、是否指向配置目录内的 schema 文件，角色/模板/Pack ID 是否保持小写 slug，是否混入未知字段、空白文本或重复列表项，并用生成器复核模板 `api_profile` 是否符合本仓库的 gpt-image-2 竖图约定。
+支持 JSON Schema 的编辑器可以根据 `配置/prompt_packs.schema.json` 提示字段结构。质量门禁也会检查 `$schema` 是否存在、是否指向配置目录内的 schema 文件，角色/模板/Pack ID 是否保持小写 slug，是否混入未知字段、空白文本或重复列表项，并用生成器复核模板 `api_profile` 是否符合本仓库的 gpt-image-2 横竖画幅约定。
 
 `tag_taxonomy.json` 也绑定本地 schema：
 
@@ -74,11 +74,12 @@ python 工具/build_prompt_pack.py dori_commercial_poster --out 示例/自动生
 
 ## 当前覆盖
 
-当前 `prompt_packs.json` 已覆盖三位角色与五类输出类型：
+当前 `prompt_packs.json` 已覆盖四位角色与十一类输出类型：
 
 - 芙宁娜 Furina
 - 茜特菈莉 Citlali
 - 多莉 Dori
+- 流萤 Firefly
 
 输出类型：
 
@@ -87,6 +88,14 @@ python 工具/build_prompt_pack.py dori_commercial_poster --out 示例/自动生
 - 角色参考卡
 - 商业联名海报 / 电商主图
 - 竖版社媒封面缩略图
+- 4:3 横图：甜品店递盘、夜街牵手、摩天轮座舱、海边飞鸟
+- 9:16 竖图：雪夜路灯、走廊对镜
+
+## 画幅与导出
+
+每个模板必须恰有一个画幅标签（`9:16` 或 `4:3`），`composition` 也写同一比例。横图使用精确 4:3；旧竖屏档允许相对误差不超过 1%。新增严格竖图建议 `1008x1792`。
+
+[生成提示词/prompts.json](../生成提示词/prompts.json) 是 UTF-8 JSON 数组，每个对象含 `id`、`title`、`category`（角色）、`sub_category`（用途）、`mode`、`needs_ref`、`preview`、`author`、`tags`、`size` 和 `prompt`。`mode=generate`，`needs_ref=false`；当前全为独立文生图文本，`preview` 留空，不把旧样张冒充新结果。若客户端强制要求图片 URL，需先按其规范适配。本文件不是请求体，API 请求草稿见 [JSONL](../生成提示词/prompt_packs.api_requests.jsonl) 的 `request` 字段。
 
 具体覆盖情况看：
 

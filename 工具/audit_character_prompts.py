@@ -62,7 +62,7 @@ def audit(data: dict[str, Any]) -> AuditResult:
         anchor = str(char.get("anchor", ""))
         must_keep = [str(item) for item in char.get("must_keep", [])]
         avoid = [str(item) for item in char.get("avoid", [])]
-        missing_keep = [item for item in must_keep if item not in anchor and item not in "\n".join(must_keep)]
+        role_name = str(char.get("display_name", "")).split(" ")[0]
         named_avoid = [item for item in avoid if contains_any(item, [other.get("display_name", "").split(" ")[0] for key, other in characters.items() if key != char_id])]
         avoid_text = "\n".join(avoid)
         has_safety = contains_any(avoid_text, LOWBROW_TERMS) and contains_any(avoid_text, SEXUALIZATION_TERMS)
@@ -73,8 +73,8 @@ def audit(data: dict[str, Any]) -> AuditResult:
             errors.append(f"{char_id} 的 must_keep 少于 3 个识别点")
         if len(avoid) < 2:
             errors.append(f"{char_id} 的 avoid 少于 2 个防串项")
-        if missing_keep:
-            warnings.append(f"{char_id} 的锚点未直接覆盖部分 must_keep：{', '.join(missing_keep)}")
+        if not role_name or role_name not in anchor:
+            errors.append(f"{char_id} 的主体锚点未包含角色名：{role_name}")
         if not named_avoid:
             warnings.append(f"{char_id} 的 avoid 没有明确点名其他角色")
         if not has_safety:
@@ -111,8 +111,21 @@ def audit(data: dict[str, Any]) -> AuditResult:
         char_id = str(pack.get("character", ""))
         rendered = render_pack(data, pack_id)
         missing_sections = [term for term in REQUIRED_RENDER_TERMS if term not in rendered]
-        missing_keep = [item for item in characters[char_id].get("must_keep", []) if str(item) not in rendered]
-        has_furina_guard = char_id == "furina" or contains_any(rendered, FURINA_CONTAMINATION_TERMS)
+        # Names in exclusions are intentional. Check the positive part separately so
+        # a negative mention cannot count as a preserved feature or as the subject.
+        positive, _, exclusions = rendered.partition("防串约束：")
+        keep = characters[char_id].get("must_keep", [])
+        missing_keep = [item for item in keep if str(item) not in positive]
+        mixed = []
+        for other_id, other in characters.items():
+            if other_id == char_id:
+                continue
+            name = other["display_name"].split(" ")[0]
+            markers = [name, *(term for term in other["must_keep"] if term not in keep)]
+            mixed.extend(term for term in markers if term and term in positive)
+        if mixed:
+            errors.append(f"{pack_id} 正向段混入其他角色识别点：{'、'.join(sorted(set(mixed)))}")
+        has_furina_guard = char_id == "furina" or contains_any(exclusions, FURINA_CONTAMINATION_TERMS)
         has_dori_adult_guard = char_id != "dori" or contains_any(rendered, ["成年", "不儿童化"])
         has_safety = all(term in rendered for term in REQUIRED_SAFETY_TERMS)
 
@@ -134,6 +147,7 @@ def audit(data: dict[str, Any]) -> AuditResult:
                 templates[pack.get("template", "")].get("task_type", pack.get("template", "")),
                 mark(not missing_sections),
                 mark(not missing_keep),
+                mark(not mixed),
                 mark(has_furina_guard),
                 mark(has_safety and has_dori_adult_guard),
             ]
@@ -188,7 +202,7 @@ def render_report(data: dict[str, Any]) -> str:
     lines.extend(["", "## Prompt Pack 渲染检查", ""])
     lines.extend(
         table(
-            ["Pack", "角色", "输出类型", "结构段落", "识别点", "芙宁娜防护", "安全/成人化"],
+            ["Pack", "角色", "输出类型", "结构段落", "识别点", "正向段无串角词", "芙宁娜防护", "安全/成人化"],
             result.pack_rows,
         )
     )

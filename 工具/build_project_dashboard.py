@@ -110,7 +110,10 @@ def render_dashboard(
                 failure_counter[str(failure_id)] += 1
 
     expected_pack_count = len(characters) * len(templates)
-    coverage_text = f"{len(packs)} / {expected_pack_count}" if expected_pack_count else str(len(packs))
+    covered = {(p["character"], p["template"]) for p in packs}
+    coverage_text = f"{len(covered)} / {expected_pack_count}"
+    character_names = "、".join(char["display_name"].split()[0] for char in characters.values())
+    horizontal = sum("4:3" in templates[p["template"]]["tags"] for p in packs)
 
     lines = [
         "# 项目仪表盘",
@@ -125,23 +128,24 @@ def render_dashboard(
         table(
             ["模块", "数量", "说明"],
             [
-                ["角色", str(len(characters)), "芙宁娜、茜特菈莉、多莉 / 朵莉亚"],
+                ["角色", str(len(characters)), character_names],
                 ["Prompt Pack 模板", str(len(templates)), "机器可组合输出类型"],
                 ["API Profiles", f"{len(api_profiles)} / {len(templates)}", "`gpt-image-2` 推荐参数绑定"],
-                ["Prompt Packs", coverage_text, "角色 × 输出类型覆盖"],
+                ["Prompt Packs", coverage_text, "角色 × 输出类型覆盖（按组合去重）"],
+                ["画幅分布", str(len(packs)), f"4:3 横构图 {horizontal} 条，9:16 竖构图 {len(packs) - horizontal} 条"],
                 ["模板文档", str(count_template_docs()), "`模板/` 下可人工复制的 Markdown 文件"],
                 ["正式 tags", str(len(taxonomy_tags)), "`配置/tag_taxonomy.json` 中登记的标签"],
                 ["已使用 tags", str(len(used_tags)), "`配置/prompt_packs.json` 当前实际使用的模板标签"],
                 ["生成提示词 Markdown", str(count_generated_markdown()), "`生成提示词/` 下自动导出的 Markdown"],
                 ["预览图", f"{public_safe_previews} / {len(preview_images)}", "public_safe / total"],
                 ["失败修正规则", str(len(failure_rules)), "`评估/failure_fix_lexicon.json`"],
-                ["结构化评分记录", str(len(evaluation_rows)), "`评估/output_evaluations.example.json`"],
+                ["示例评分记录", str(len(evaluation_rows)), "`评估/output_evaluations.example.json`"],
             ],
         )
     )
 
     lines.extend(["", "## 覆盖健康", ""])
-    if expected_pack_count and len(packs) == expected_pack_count:
+    if expected_pack_count and len(covered) == expected_pack_count:
         lines.append("- Prompt Pack 覆盖：完整。")
     else:
         lines.append("- Prompt Pack 覆盖：存在缺口，请查看 `生成提示词/覆盖矩阵.md`。")
@@ -158,11 +162,11 @@ def render_dashboard(
     else:
         lines.append("- 预览图公开安全：存在未确认记录，请查看 `预览图/manifest.json`。")
     if evaluation_rows:
-        lines.append(f"- 出图评分平均分：{average_score} / {sum(SCORE_LIMITS.values())}。")
+        lines.append(f"- 示例数据均分：{average_score} / {sum(SCORE_LIMITS.values())}。仅演示评分流程，不代表各模板的实测效果。")
     else:
         lines.append("- 出图评分平均分：暂无记录。")
 
-    lines.extend(["", "## 失败类型快照", ""])
+    lines.extend(["", "## 示例记录中的失败类型", ""])
     if failure_counter:
         lines.extend(table(["failure_id", "次数"], [[failure_id, str(count)] for failure_id, count in failure_counter.most_common()]))
     else:
@@ -173,6 +177,7 @@ def render_dashboard(
             "",
             "## 快速入口",
             "",
+            "- [纯文本提示词源](../生成提示词/prompts.json)：按角色、场景筛选，不包含私人图片。",
             "- [`生成提示词/README.md`](../生成提示词/README.md)：按角色 × 用途复制 Prompt Pack。",
             "- [`生成提示词/覆盖矩阵.md`](../生成提示词/覆盖矩阵.md)：查看角色 × 输出类型覆盖。",
             f"- [`生成提示词/{GENERATED_TAG_INDEX}`](../生成提示词/{GENERATED_TAG_INDEX})：按 tag 查找 Prompt Pack。",

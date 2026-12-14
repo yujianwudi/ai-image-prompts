@@ -7,6 +7,11 @@ REPOS = [
     "EvoLinkAI/awesome-gpt-image-2-API-and-Prompts",
     "freestylefly/awesome-gpt-image-2",
     "YouMind-OpenLab/awesome-gpt-image-2",
+    "glidea/banana-prompt-quicker",
+    "davidwuw0811-boop/awesome-gpt-image2-prompts",
+    "ZeroLu/awesome-gpt-image",
+    "ImgEdify/Awesome-GPT4o-Image-Prompts",
+    "YouMind-OpenLab/awesome-nano-banana-pro-prompts",
 ]
 
 

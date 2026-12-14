@@ -2,9 +2,23 @@
 
 这里放维护仓库用的小脚本。
 
+## 搜索、简版与尺寸
+
+```powershell
+python 工具/build_prompt_pack.py --search "流萤 海鸥"
+python 工具/build_prompt_pack.py --search "夜街" --tag 4:3
+python 工具/build_prompt_pack.py citlali_mirror_hall --format compact
+python 工具/validate_gpt_image2_parameters.py --size 1536x1152 --require-4-3
+python 工具/validate_gpt_image2_parameters.py --size 1008x1792 --exact-9-16
+```
+
+`--search` 忽略英文大小写，按空格对关键词取交集。检索角色名、用途、动作、机位、材质、灯光、标签和尺寸，不搜负面词。`--tag` 仍为精确匹配。`compact` 适合快速试机位，`text` 保留完整识别点、材质和防串要求。`--all` 也导出 [prompts.json](../生成提示词/prompts.json)，由统一检查入口复核内容。
+
+`--require-9-16` 延续旧预设，仅对超过 1% 相对偏差的有效尺寸给出警告；`--exact-9-16` 和 `--require-4-3` 在比例不符时返回非零退出码。`--check` 逐项检查内置档位；`--size` 可额外检查自选尺寸。以上都不发起生图请求。
+
 ## refresh_reference_summary.py
 
-用途：读取三个参考仓库的 GitHub 基本信息，输出 Markdown 摘要。
+用途：读取八个参考仓库的 GitHub 基本信息，输出 Markdown 摘要。
 依赖：需要本机已安装并登录 `gh` CLI。
 
 运行：
@@ -105,7 +119,7 @@ python 工具/validate_failure_fix_lexicon.py --check
 
 ## audit_character_prompts.py
 
-用途：根据 `配置/prompt_packs.json` 自动生成角色防串审计报告，检查三位角色的锚点、防串项、安全约束、芙宁娜污染源防护和多莉成年化/不儿童化约束。
+用途：根据 `配置/prompt_packs.json` 自动生成角色防串审计报告，检查四位角色的锚点、正向段中的其他角色名或专属识别词、防串项、安全约束、芙宁娜污染源防护和多莉成年化/不儿童化约束。
 
 生成报告：
 

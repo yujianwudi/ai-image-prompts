@@ -1,16 +1,45 @@
 id,title,character_id,character,template_id,template_type,api_model,api_size,api_quality,api_output_format,api_output_compression,api_background,tags,file
 furina_convention_phone,芙宁娜室内漫展手机随手拍,furina,芙宁娜 Furina,realistic_convention_phone,写实 cos 手机随手拍,gpt-image-2,1024x1824,medium,jpeg,85,opaque,furina;realistic_convention_phone;写实cos;手机随手拍;室内漫展;9:16;无文字;公开安全,furina_convention_phone.md
 furina_readme_preview,芙宁娜 README 公开预览图,furina,芙宁娜 Furina,readme_preview,GitHub README 公开预览图,gpt-image-2,1024x1824,medium,jpeg,85,opaque,furina;readme_preview;README预览;公开展示;写实手机照片;9:16;无文字;公开安全,furina_readme_preview.md
-furina_character_card,芙宁娜角色参考卡,furina,芙宁娜 Furina,character_card,角色参考卡,gpt-image-2,1088x1936,high,png,,opaque,furina;character_card;角色参考卡;多区域;一致性检查;短中文标签;公开安全,furina_character_card.md
+furina_character_card,芙宁娜角色参考卡,furina,芙宁娜 Furina,character_card,角色参考卡,gpt-image-2,1088x1936,high,png,,opaque,furina;character_card;角色参考卡;多区域;一致性检查;9:16;短中文标签;公开安全,furina_character_card.md
 furina_commercial_poster,芙宁娜枫丹甜品联名海报,furina,芙宁娜 Furina,commercial_poster,商业联名海报 / 电商主图,gpt-image-2,1024x1824,high,jpeg,85,opaque,furina;commercial_poster;商业海报;电商主图;短标题;9:16;公开安全;无真实品牌,furina_commercial_poster.md
 furina_vertical_thumbnail,芙宁娜角色防串教程封面,furina,芙宁娜 Furina,vertical_thumbnail,竖版社媒封面缩略图,gpt-image-2,1024x1824,high,jpeg,85,opaque,furina;vertical_thumbnail;封面缩略图;社媒封面;短标题;9:16;公开安全,furina_vertical_thumbnail.md
 citlali_convention_phone,茜特菈莉室内漫展手机随手拍,citlali,茜特菈莉 Citlali,realistic_convention_phone,写实 cos 手机随手拍,gpt-image-2,1024x1824,medium,jpeg,85,opaque,citlali;realistic_convention_phone;写实cos;手机随手拍;室内漫展;9:16;无文字;公开安全,citlali_convention_phone.md
 citlali_readme_preview,茜特菈莉 README 公开预览图,citlali,茜特菈莉 Citlali,readme_preview,GitHub README 公开预览图,gpt-image-2,1024x1824,medium,jpeg,85,opaque,citlali;readme_preview;README预览;公开展示;写实手机照片;9:16;无文字;公开安全,citlali_readme_preview.md
-citlali_character_card,茜特菈莉角色参考卡,citlali,茜特菈莉 Citlali,character_card,角色参考卡,gpt-image-2,1088x1936,high,png,,opaque,citlali;character_card;角色参考卡;多区域;一致性检查;短中文标签;公开安全,citlali_character_card.md
+citlali_character_card,茜特菈莉角色参考卡,citlali,茜特菈莉 Citlali,character_card,角色参考卡,gpt-image-2,1088x1936,high,png,,opaque,citlali;character_card;角色参考卡;多区域;一致性检查;9:16;短中文标签;公开安全,citlali_character_card.md
 citlali_commercial_poster,茜特菈莉夜神主题联名海报,citlali,茜特菈莉 Citlali,commercial_poster,商业联名海报 / 电商主图,gpt-image-2,1024x1824,high,jpeg,85,opaque,citlali;commercial_poster;商业海报;电商主图;短标题;9:16;公开安全;无真实品牌,citlali_commercial_poster.md
 citlali_vertical_thumbnail,茜特菈莉角色防串教程封面,citlali,茜特菈莉 Citlali,vertical_thumbnail,竖版社媒封面缩略图,gpt-image-2,1024x1824,high,jpeg,85,opaque,citlali;vertical_thumbnail;封面缩略图;社媒封面;短标题;9:16;公开安全,citlali_vertical_thumbnail.md
 dori_convention_phone,多莉室内漫展手机随手拍,dori,多莉 Dori,realistic_convention_phone,写实 cos 手机随手拍,gpt-image-2,1024x1824,medium,jpeg,85,opaque,dori;realistic_convention_phone;写实cos;手机随手拍;室内漫展;9:16;无文字;公开安全,dori_convention_phone.md
 dori_readme_preview,多莉 README 公开预览图,dori,多莉 Dori,readme_preview,GitHub README 公开预览图,gpt-image-2,1024x1824,medium,jpeg,85,opaque,dori;readme_preview;README预览;公开展示;写实手机照片;9:16;无文字;公开安全,dori_readme_preview.md
-dori_character_card,多莉角色参考卡,dori,多莉 Dori,character_card,角色参考卡,gpt-image-2,1088x1936,high,png,,opaque,dori;character_card;角色参考卡;多区域;一致性检查;短中文标签;公开安全,dori_character_card.md
+dori_character_card,多莉角色参考卡,dori,多莉 Dori,character_card,角色参考卡,gpt-image-2,1088x1936,high,png,,opaque,dori;character_card;角色参考卡;多区域;一致性检查;9:16;短中文标签;公开安全,dori_character_card.md
 dori_commercial_poster,多莉商业联名海报,dori,多莉 Dori,commercial_poster,商业联名海报 / 电商主图,gpt-image-2,1024x1824,high,jpeg,85,opaque,dori;commercial_poster;商业海报;电商主图;短标题;9:16;公开安全;无真实品牌,dori_commercial_poster.md
 dori_vertical_thumbnail,多莉角色防串教程封面,dori,多莉 Dori,vertical_thumbnail,竖版社媒封面缩略图,gpt-image-2,1024x1824,high,jpeg,85,opaque,dori;vertical_thumbnail;封面缩略图;社媒封面;短标题;9:16;公开安全,dori_vertical_thumbnail.md
+firefly_convention_phone,流萤展馆灯箱旁的回眸,firefly,流萤 Firefly,realistic_convention_phone,写实 cos 手机随手拍,gpt-image-2,1024x1824,medium,jpeg,85,opaque,firefly;realistic_convention_phone;写实cos;手机随手拍;室内漫展;9:16;无文字;公开安全,firefly_convention_phone.md
+firefly_readme_preview,流萤靠窗列车座位预览,firefly,流萤 Firefly,readme_preview,GitHub README 公开预览图,gpt-image-2,1024x1824,medium,jpeg,85,opaque,firefly;readme_preview;README预览;公开展示;写实手机照片;9:16;无文字;公开安全,firefly_readme_preview.md
+firefly_character_card,流萤服装与发饰参考卡,firefly,流萤 Firefly,character_card,角色参考卡,gpt-image-2,1088x1936,high,png,,opaque,firefly;character_card;角色参考卡;多区域;一致性检查;9:16;短中文标签;公开安全,firefly_character_card.md
+firefly_commercial_poster,流萤海风汽水海报,firefly,流萤 Firefly,commercial_poster,商业联名海报 / 电商主图,gpt-image-2,1024x1824,high,jpeg,85,opaque,firefly;commercial_poster;商业海报;电商主图;短标题;9:16;公开安全;无真实品牌,firefly_commercial_poster.md
+firefly_vertical_thumbnail,流萤海边摄影封面,firefly,流萤 Firefly,vertical_thumbnail,竖版社媒封面缩略图,gpt-image-2,1024x1824,high,jpeg,85,opaque,firefly;vertical_thumbnail;封面缩略图;社媒封面;短标题;9:16;公开安全,firefly_vertical_thumbnail.md
+furina_dessert_counter,芙宁娜把蓝莓蛋糕递给你,furina,芙宁娜 Furina,dessert_counter,甜品店递盘抓拍,gpt-image-2,1536x1152,medium,jpeg,85,opaque,furina;dessert_counter;写实cos;手机随手拍;甜品店;4:3;无文字;公开安全,furina_dessert_counter.md
+citlali_dessert_counter,茜特菈莉选好最后一块莓果塔,citlali,茜特菈莉 Citlali,dessert_counter,甜品店递盘抓拍,gpt-image-2,1536x1152,medium,jpeg,85,opaque,citlali;dessert_counter;写实cos;手机随手拍;甜品店;4:3;无文字;公开安全,citlali_dessert_counter.md
+dori_dessert_counter,多莉展示一枚金币饼干,dori,多莉 Dori,dessert_counter,甜品店递盘抓拍,gpt-image-2,1536x1152,medium,jpeg,85,opaque,dori;dessert_counter;写实cos;手机随手拍;甜品店;4:3;无文字;公开安全,dori_dessert_counter.md
+firefly_dessert_counter,流萤把薄荷蛋糕推过桌面,firefly,流萤 Firefly,dessert_counter,甜品店递盘抓拍,gpt-image-2,1536x1152,medium,jpeg,85,opaque,firefly;dessert_counter;写实cos;手机随手拍;甜品店;4:3;无文字;公开安全,firefly_dessert_counter.md
+furina_night_walk,芙宁娜夜街回头等你,furina,芙宁娜 Furina,night_walk,夜街牵手回望,gpt-image-2,1536x1152,medium,jpeg,85,opaque,furina;night_walk;写实cos;手机随手拍;夜街;4:3;无文字;公开安全,furina_night_walk.md
+citlali_night_walk,茜特菈莉在灯下放慢脚步,citlali,茜特菈莉 Citlali,night_walk,夜街牵手回望,gpt-image-2,1536x1152,medium,jpeg,85,opaque,citlali;night_walk;写实cos;手机随手拍;夜街;4:3;无文字;公开安全,citlali_night_walk.md
+dori_night_walk,多莉带你去夜市看摊,dori,多莉 Dori,night_walk,夜街牵手回望,gpt-image-2,1536x1152,medium,jpeg,85,opaque,dori;night_walk;写实cos;手机随手拍;夜街;4:3;无文字;公开安全,dori_night_walk.md
+firefly_night_walk,流萤沿海港灯带回眸,firefly,流萤 Firefly,night_walk,夜街牵手回望,gpt-image-2,1536x1152,medium,jpeg,85,opaque,firefly;night_walk;写实cos;手机随手拍;夜街;4:3;无文字;公开安全,firefly_night_walk.md
+furina_ferris_cabin,芙宁娜在摩天轮座舱里比心,furina,芙宁娜 Furina,ferris_cabin,摩天轮座舱自拍,gpt-image-2,1536x1152,medium,jpeg,85,opaque,furina;ferris_cabin;写实cos;手机随手拍;摩天轮;4:3;无文字;公开安全,furina_ferris_cabin.md
+citlali_ferris_cabin,茜特菈莉隔窗看城市亮灯,citlali,茜特菈莉 Citlali,ferris_cabin,摩天轮座舱自拍,gpt-image-2,1536x1152,medium,jpeg,85,opaque,citlali;ferris_cabin;写实cos;手机随手拍;摩天轮;4:3;无文字;公开安全,citlali_ferris_cabin.md
+dori_ferris_cabin,多莉在摩天轮上找摊位,dori,多莉 Dori,ferris_cabin,摩天轮座舱自拍,gpt-image-2,1536x1152,medium,jpeg,85,opaque,dori;ferris_cabin;写实cos;手机随手拍;摩天轮;4:3;无文字;公开安全,dori_ferris_cabin.md
+firefly_ferris_cabin,流萤与最后一线晚霞合影,firefly,流萤 Firefly,ferris_cabin,摩天轮座舱自拍,gpt-image-2,1536x1152,medium,jpeg,85,opaque,firefly;ferris_cabin;写实cos;手机随手拍;摩天轮;4:3;无文字;公开安全,firefly_ferris_cabin.md
+furina_snow_lamp,芙宁娜雪中扶帽回头,furina,芙宁娜 Furina,snow_lamp,雪夜路灯回眸,gpt-image-2,1008x1792,medium,jpeg,85,opaque,furina;snow_lamp;写实cos;手机随手拍;雪夜;9:16;无文字;公开安全,furina_snow_lamp.md
+citlali_snow_lamp,茜特菈莉路灯下听雪,citlali,茜特菈莉 Citlali,snow_lamp,雪夜路灯回眸,gpt-image-2,1008x1792,medium,jpeg,85,opaque,citlali;snow_lamp;写实cos;手机随手拍;雪夜;9:16;无文字;公开安全,citlali_snow_lamp.md
+dori_snow_lamp,多莉收摊后的第一场雪,dori,多莉 Dori,snow_lamp,雪夜路灯回眸,gpt-image-2,1008x1792,medium,jpeg,85,opaque,dori;snow_lamp;写实cos;手机随手拍;雪夜;9:16;无文字;公开安全,dori_snow_lamp.md
+firefly_snow_lamp,流萤雪夜等末班车,firefly,流萤 Firefly,snow_lamp,雪夜路灯回眸,gpt-image-2,1008x1792,medium,jpeg,85,opaque,firefly;snow_lamp;写实cos;手机随手拍;雪夜;9:16;无文字;公开安全,firefly_snow_lamp.md
+furina_sea_gulls,芙宁娜堤岸上追着鸟影看,furina,芙宁娜 Furina,sea_gulls,海风与飞鸟,gpt-image-2,1536x1152,medium,jpeg,85,opaque,furina;sea_gulls;写实cos;手机随手拍;海边飞鸟;4:3;无文字;公开安全,furina_sea_gulls.md
+citlali_sea_gulls,茜特菈莉看海鸥越过防波堤,citlali,茜特菈莉 Citlali,sea_gulls,海风与飞鸟,gpt-image-2,1536x1152,medium,jpeg,85,opaque,citlali;sea_gulls;写实cos;手机随手拍;海边飞鸟;4:3;无文字;公开安全,citlali_sea_gulls.md
+dori_sea_gulls,多莉码头边护住商人帽,dori,多莉 Dori,sea_gulls,海风与飞鸟,gpt-image-2,1536x1152,medium,jpeg,85,opaque,dori;sea_gulls;写实cos;手机随手拍;海边飞鸟;4:3;无文字;公开安全,dori_sea_gulls.md
+firefly_sea_gulls,流萤海风里张开双臂,firefly,流萤 Firefly,sea_gulls,海风与飞鸟,gpt-image-2,1536x1152,medium,jpeg,85,opaque,firefly;sea_gulls;写实cos;手机随手拍;海边飞鸟;4:3;无文字;公开安全,firefly_sea_gulls.md
+furina_mirror_hall,芙宁娜散场前对镜扶帽,furina,芙宁娜 Furina,mirror_hall,展馆走廊对镜自拍,gpt-image-2,1008x1792,medium,jpeg,85,opaque,furina;mirror_hall;写实cos;手机随手拍;对镜自拍;9:16;无文字;公开安全,furina_mirror_hall.md
+citlali_mirror_hall,茜特菈莉对镜整理前侧细辫,citlali,茜特菈莉 Citlali,mirror_hall,展馆走廊对镜自拍,gpt-image-2,1008x1792,medium,jpeg,85,opaque,citlali;mirror_hall;写实cos;手机随手拍;对镜自拍;9:16;无文字;公开安全,citlali_mirror_hall.md
+dori_mirror_hall,多莉对镜检查眼镜和衣领,dori,多莉 Dori,mirror_hall,展馆走廊对镜自拍,gpt-image-2,1008x1792,medium,jpeg,85,opaque,dori;mirror_hall;写实cos;手机随手拍;对镜自拍;9:16;无文字;公开安全,dori_mirror_hall.md
+firefly_mirror_hall,流萤对镜理好青绿领结,firefly,流萤 Firefly,mirror_hall,展馆走廊对镜自拍,gpt-image-2,1008x1792,medium,jpeg,85,opaque,firefly;mirror_hall;写实cos;手机随手拍;对镜自拍;9:16;无文字;公开安全,firefly_mirror_hall.md
